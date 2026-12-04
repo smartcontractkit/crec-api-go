@@ -448,10 +448,9 @@ paths:
       summary: Submits a client-signed wallet upgrade.
       description: |
         Submits an upgrade naming a target version and the implementation address
-        the owner's authorization commits to. The enclosing operation is an
-        ordinary signed operation: it must carry exactly one transaction,
-        self-targeted at the wallet, with a non-zero deadline, and its
-        chain_selector and address must name the wallet the path names. On
+        the owner's authorization commits to. The enclosing operation is a
+        signed operation carrying exactly one transaction, self-targeted at the
+        wallet the path names, with a non-zero deadline. On
         acceptance the wallet moves to `upgrading` until the upgrade is confirmed
         onchain or expires.
       parameters:
@@ -477,11 +476,10 @@ paths:
                 deadline: 1735689600
                 signature: "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
               operation:
-                chain_selector: "16015286601757825753"
-                address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
                 wallet_operation_id: "42"
                 deadline: 1735689600
                 transactions: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
+                signature: "0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
       responses:
         "401":
           $ref: "#/components/responses/OrganizationNotFound"
@@ -519,7 +517,7 @@ paths:
                 payloadMismatch:
                   value: {type: "VALIDATION_ERROR", code: "WALLET_UPGRADE_PAYLOAD_MISMATCH", message: "validation error: implementation address disagrees with the catalog address for the target version"}
                 operationMismatch:
-                  value: {type: "VALIDATION_ERROR", message: "validation error: operation chain_selector and address must name the wallet and carry exactly one self-targeted transaction with a non-zero deadline"}
+                  value: {type: "VALIDATION_ERROR", message: "validation error: the operation's transaction must target the wallet the path names"}
         "404":
           description: Wallet or target version not found
           content:
@@ -704,9 +702,8 @@ paths:
       description: |
         Submits a signed administrative operation naming a capability the
         wallet's version row publishes, with arguments by name. The enclosing
-        operation is an ordinary signed operation: it must carry exactly one
-        transaction, self-targeted at the wallet, with a non-zero deadline, and
-        its chain_selector and address must name the wallet the path names.
+        operation is a signed operation carrying exactly one transaction,
+        self-targeted at the wallet the path names, with a non-zero deadline.
         Courier packs the published capability's ABI fragment with the
         submitted arguments and authorization and requires the result to equal
         the transaction's calldata byte for byte.
@@ -733,11 +730,10 @@ paths:
                 deadline: 1735689600
                 signature: "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
               operation:
-                chain_selector: "16015286601757825753"
-                address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
                 wallet_operation_id: "46"
                 deadline: 1735689600
                 transactions: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
+                signature: "0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
       responses:
         "401":
           $ref: "#/components/responses/OrganizationNotFound"
@@ -770,7 +766,7 @@ paths:
                 payloadMismatch:
                   value: {type: "VALIDATION_ERROR", code: "WALLET_ADMIN_OPERATION_PAYLOAD_MISMATCH", message: "validation error: the operation's calldata is not the published capability packed with the submitted arguments and authorization"}
                 operationMismatch:
-                  value: {type: "VALIDATION_ERROR", message: "validation error: operation chain_selector and address must name the wallet and carry exactly one self-targeted transaction with a non-zero deadline"}
+                  value: {type: "VALIDATION_ERROR", message: "validation error: the operation's transaction must target the wallet the path names"}
         "404":
           description: Wallet not found
           content:
@@ -3009,6 +3005,58 @@ components:
         - wallet_operation_id
         - deadline
         - signature
+    SignedAdminOperation:
+      type: object
+      additionalProperties: false
+      description: |
+        The signed operation enclosing an administrative action. Its chain and
+        wallet address come from the path. transactions stays an array because
+        the owner's EIP-712 signature covers the wallet's Operation struct, whose
+        transactions field is an array; it is capped at one because transactions
+        after an upgrade would run against code the owner never inspected.
+      properties:
+        wallet_operation_id:
+          $ref: "#/components/schemas/WalletOperationId"
+        deadline:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Unix timestamp deadline for the operation. Zero is rejected.
+          example: 1735689600
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTransactionRequest"
+          description: Exactly one transaction, targeted at the wallet itself.
+          example: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
+          minItems: 1
+          maxItems: 1
+        signature:
+          allOf:
+            - $ref: "#/components/schemas/OperationSignature"
+          description: The owner's EIP-712 signature over the operation. Required; administrative operations have no draft form.
+      required:
+        - wallet_operation_id
+        - deadline
+        - transactions
+        - signature
+    AdminTransactionRequest:
+      type: object
+      additionalProperties: false
+      description: Self-call transaction carried by an administrative operation.
+      properties:
+        to:
+          allOf:
+            - $ref: "#/components/schemas/EthereumAddress"
+          description: Must be the wallet's own address.
+        value:
+          $ref: "#/components/schemas/DecimalString"
+        data:
+          $ref: "#/components/schemas/HexCalldata"
+      required:
+        - to
+        - value
+        - data
     CreateWalletUpgrade:
       type: object
       additionalProperties: false
@@ -3026,7 +3074,7 @@ components:
         authorization:
           $ref: "#/components/schemas/AdminAuthorization"
         operation:
-          $ref: "#/components/schemas/CreateOperation"
+          $ref: "#/components/schemas/SignedAdminOperation"
       required:
         - target_version
         - implementation_address
@@ -3136,7 +3184,7 @@ components:
         authorization:
           $ref: "#/components/schemas/AdminAuthorization"
         operation:
-          $ref: "#/components/schemas/CreateOperation"
+          $ref: "#/components/schemas/SignedAdminOperation"
       required:
         - capability
         - arguments

@@ -213,6 +213,18 @@ type AdminAuthorization struct {
 	WalletOperationId WalletOperationId `json:"wallet_operation_id"`
 }
 
+// AdminTransactionRequest Self-call transaction carried by an administrative operation.
+type AdminTransactionRequest struct {
+	// Data Even-length hex-encoded calldata bytes. The 0x prefix is optional; both 0xdeadbeef and deadbeef are accepted. Org-scoped aggregate byte limits are enforced at runtime.
+	Data HexCalldata `json:"data"`
+
+	// To Must be the wallet's own address.
+	To EthereumAddress `json:"to"`
+
+	// Value Base-10 decimal string.
+	Value DecimalString `json:"value"`
+}
+
 // ApplicationError Standard error response body.
 type ApplicationError struct {
 	// Code Machine-readable error code for classified tenant error responses.
@@ -391,8 +403,12 @@ type CreateWalletAdminOperation struct {
 	// Capability A name the wallet's version row publishes. An unpublished name is rejected.
 	Capability string `json:"capability"`
 
-	// Operation Request body for creating a signed operation or a draft when the signature is omitted.
-	Operation CreateOperation `json:"operation"`
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. transactions stays an array because
+	// the owner's EIP-712 signature covers the wallet's Operation struct, whose
+	// transactions field is an array; it is capped at one because transactions
+	// after an upgrade would run against code the owner never inspected.
+	Operation SignedAdminOperation `json:"operation"`
 }
 
 // CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade.
@@ -403,8 +419,12 @@ type CreateWalletUpgrade struct {
 	// ImplementationAddress What the authorization commits to. Must equal the catalog's address for target_version on the wallet's network, both as declared and as decoded from the packed calldata.
 	ImplementationAddress EthereumAddress `json:"implementation_address"`
 
-	// Operation Request body for creating a signed operation or a draft when the signature is omitted.
-	Operation CreateOperation `json:"operation"`
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. transactions stays an array because
+	// the owner's EIP-712 signature covers the wallet's Operation struct, whose
+	// transactions field is an array; it is capped at one because transactions
+	// after an upgrade would run against code the owner never inspected.
+	Operation SignedAdminOperation `json:"operation"`
 
 	// TargetVersion A label the wallet type's catalog publishes.
 	TargetVersion string `json:"target_version"`
@@ -947,6 +967,25 @@ type RSAPublicKey struct {
 
 // RSASignersList DEPRECATED - use WalletConfiguration instead. List of allowed RSA public signing keys
 type RSASignersList = []RSAPublicKey
+
+// SignedAdminOperation The signed operation enclosing an administrative action. Its chain and
+// wallet address come from the path. transactions stays an array because
+// the owner's EIP-712 signature covers the wallet's Operation struct, whose
+// transactions field is an array; it is capped at one because transactions
+// after an upgrade would run against code the owner never inspected.
+type SignedAdminOperation struct {
+	// Deadline Unix timestamp deadline for the operation. Zero is rejected.
+	Deadline int64 `json:"deadline"`
+
+	// Signature The owner's EIP-712 signature over the operation. Required; administrative operations have no draft form.
+	Signature OperationSignature `json:"signature"`
+
+	// Transactions Exactly one transaction, targeted at the wallet itself.
+	Transactions []AdminTransactionRequest `json:"transactions"`
+
+	// WalletOperationId Base-10 non-negative integer within uint256 range. Leading zeros are accepted on input but normalized at runtime.
+	WalletOperationId WalletOperationId `json:"wallet_operation_id"`
+}
 
 // Subject Subject used to describe who initiated, signed, or cancelled an operation. `subject_name` is informational; `subject_id` remains the stable identifier for filtering and equality.
 type Subject struct {
