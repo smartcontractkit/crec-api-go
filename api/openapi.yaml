@@ -3130,11 +3130,6 @@ components:
             - $ref: "#/components/schemas/OperationStatus"
           description: The underlying lifecycle status while the upgrade is in flight.
           example: "broadcasting"
-        transaction_hash:
-          type: string
-          nullable: true
-          description: Onchain transaction hash of the relaying operation. Null until it is broadcast, and for corrections, which relay nothing.
-          example: "0x2a503c6bf0140f7bb86f71d4fb658cd514039c5945e3c2f7c9ae0db228fcc6a2"
         failure_reason:
           type: string
           description: The onchain revert reason, verbatim.

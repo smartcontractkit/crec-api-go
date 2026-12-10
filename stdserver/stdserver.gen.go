@@ -1681,9 +1681,6 @@ type WalletUpgrade struct {
 	// ToVersion The version the wallet is recorded on after the event.
 	ToVersion string `json:"to_version"`
 
-	// TransactionHash Onchain transaction hash of the relaying operation. Null until it is broadcast, and for corrections, which relay nothing.
-	TransactionHash *string `json:"transaction_hash,omitempty"`
-
 	// UpdatedAt Unix timestamp in seconds
 	UpdatedAt Timestamp `json:"updated_at"`
 
