@@ -91,7 +91,7 @@ paths:
         `status=active` returns every version supported as an upgrade target, the
         defaults included. Filtering deployments to
         the wallet's chain selector gives the client the implementation addresses
-        it needs to sign.
+        it needs to sign. The list is complete and not paginated.
       parameters:
         - in: path
           name: wallet_type
@@ -120,14 +120,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WalletTypeVersionList"
-              example: {data: [], has_more: false}
-        "404":
-          description: Wallet type not found
+              example: {data: []}
+        "400":
+          description: Invalid request data
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
-              example: {type: "NOT_FOUND", message: "The requested wallet type was not found."}
+              example: {type: "VALIDATION_ERROR", message: "Invalid request data."}
         "500":
           description: Internal server error
           content:
@@ -143,8 +143,8 @@ paths:
       x-permissions: [crec:wallet:read]
       summary: Retrieves one published implementation version for a wallet type.
       description: |
-        Returns one published version with its deployments. The SDK's fact fetch
-        before building and signing an upgrade or administrative authorization.
+        Returns one published version of the wallet type with its deployments
+        and administrative capabilities.
       parameters:
         - in: path
           name: wallet_type
@@ -176,9 +176,9 @@ paths:
                 is_upgradeable: true
                 changelog: "Adds signature-authorized upgrade and administrative capabilities."
                 capabilities:
-                  - name: "revokeAuthorization"
-                    abi_fragment: {type: "function", name: "revokeAuthorization", inputs: [{name: "opId", type: "uint256"}, {name: "deadline", type: "uint256"}], outputs: [], stateMutability: "nonpayable"}
-                    eip712_type: "RevokeAuthorization(uint256 opId,uint256 deadline)"
+                  - name: "cancelAdminOperation"
+                    abi_fragment: {type: "function", name: "cancelAdminOperationWithAuthorization", inputs: [{name: "adminOperationId", type: "uint256"}, {name: "opId", type: "uint256"}, {name: "deadline", type: "uint256"}, {name: "signature", type: "bytes"}], outputs: [], stateMutability: "nonpayable"}
+                    eip712_type: "CancelAdminOperationAuthorization(uint256 adminOperationId,uint256 opId,uint256 deadline)"
                 deployments:
                   - chain_selector: "16015286601757825753"
                     implementation_address: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
@@ -380,8 +380,14 @@ paths:
       tags:
         - Wallets
       operationId: updateWallet
-      x-permissions: [crec:wallet:write, crec:wallet:archive:write]
-      summary: Updates a wallet name.
+      x-permissions: [crec:wallet:write, crec:wallet:archive:write, crec:wallet:management:write]
+      summary: Updates, archives or upgrades a wallet.
+      description: |
+        Send `name` or `description` to edit the wallet, or `status: archived` to
+        archive it. Send `status: upgrading` with a signed upgrade to move the
+        wallet to a new implementation version: the wallet stays `upgrading`
+        until the upgrade is confirmed onchain or expires, and the response
+        carries the `upgrade_id` to follow it.
       parameters:
         - in: path
           name: wallet_id
@@ -391,13 +397,28 @@ paths:
             type: string
             format: uuid
       requestBody:
-        description: Wallet update parameters.
+        description: Wallet update or upgrade parameters.
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateWallet"
-            example: {name: "updated-wallet"}
+              $ref: "#/components/schemas/PatchWallet"
+            examples:
+              update:
+                value: {name: "updated-wallet"}
+              upgrade:
+                value:
+                  status: "upgrading"
+                  target_version: "2025.06.0"
+                  authorization:
+                    wallet_operation_id: "43"
+                    deadline: 1735689600
+                    signature: "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+                  operation:
+                    wallet_operation_id: "42"
+                    deadline: 1735689600
+                    transactions: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
+                    signature: "0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
       responses:
         "401":
           $ref: "#/components/responses/OrganizationNotFound"
@@ -410,101 +431,18 @@ paths:
               schema:
                 $ref: "#/components/schemas/Wallet"
               example: {wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6", name: "updated-wallet", address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", chain_selector: "16015286601757825753", wallet_type: "ecdsa", wallet_owner_address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", status: "deployed", allowed_rsa_signers: [], allowed_ecdsa_signers: [], configuration: {allowed_signers: []}}
-        "400":
-          description: Invalid request data
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApplicationError"
-              example: {type: "VALIDATION_ERROR", message: "Invalid request data."}
-        "404":
-          description: Wallet not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApplicationError"
-              example: {type: "NOT_FOUND", message: "The requested resource was not found."}
-        "409":
-          description: Wallet is already archived, or was modified concurrently by another request.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApplicationError"
-              example: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: wallet already in archived state"}
-        "500":
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApplicationError"
-              example: {type: "INTERNAL_ERROR", message: "An internal error occurred."}
-
-  /wallets/{wallet_id}/upgrades:
-    post:
-      tags:
-        - Wallet Upgrades
-      operationId: createWalletUpgrade
-      x-permissions: [crec:wallet:management:write]
-      summary: Submits a client-signed wallet upgrade.
-      description: |
-        Submits an upgrade naming a target version and the implementation address
-        the owner's authorization commits to. The enclosing operation is a
-        signed operation carrying exactly one transaction, self-targeted at the
-        wallet the path names, with a non-zero deadline. On
-        acceptance the wallet moves to `upgrading` until the upgrade is confirmed
-        onchain or expires.
-      parameters:
-        - in: path
-          name: wallet_id
-          required: true
-          description: Unique wallet identifier.
-          schema:
-            type: string
-            format: uuid
-      requestBody:
-        description: Wallet upgrade submission.
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateWalletUpgrade"
-            example:
-              target_version: "2025.06.0"
-              implementation_address: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
-              authorization:
-                wallet_operation_id: "43"
-                deadline: 1735689600
-                signature: "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-              operation:
-                wallet_operation_id: "42"
-                deadline: 1735689600
-                transactions: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
-                signature: "0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
-      responses:
-        "401":
-          $ref: "#/components/responses/OrganizationNotFound"
-        "403":
-          $ref: "#/components/responses/PermissionDenied"
         "202":
-          description: Upgrade submission accepted
+          description: Upgrade accepted. The wallet is `upgrading` until the upgrade resolves.
+          headers:
+            Location:
+              description: The upgrade to follow, `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/WalletUpgrade"
-              example:
-                upgrade_id: "b3d1c2a4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
-                wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                from_version: "2025.03.0"
-                to_version: "2025.06.0"
-                implementation_address: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
-                source: "crec_upgrade"
-                outcome: "pending"
-                operation_id: "c1e5b8d0-1234-5678-abcd-ef0123456789"
-                operation_status: "broadcasting"
-                requested_by: {subject_type: "api_key", subject_id: "key-123", subject_name: "my-key"}
-                authorized_key: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
-                created_at: 1715698800
-                updated_at: 1715698800
+                $ref: "#/components/schemas/WalletUpgradeAccepted"
+              example: {upgrade_id: "b3d1c2a4-5e6f-4a7b-8c9d-0e1f2a3b4c5d", wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6", name: "my-wallet", address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", chain_selector: "16015286601757825753", wallet_type: "ecdsa", wallet_owner_address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", status: "upgrading", allowed_rsa_signers: [], allowed_ecdsa_signers: [], configuration: {allowed_signers: []}}
         "400":
           description: Invalid request data
           content:
@@ -512,10 +450,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
               examples:
+                invalid:
+                  value: {type: "VALIDATION_ERROR", message: "Invalid request data."}
                 typeMismatch:
                   value: {type: "VALIDATION_ERROR", code: "WALLET_UPGRADE_TYPE_MISMATCH", message: "validation error: target version belongs to a different wallet type or family"}
                 payloadMismatch:
-                  value: {type: "VALIDATION_ERROR", code: "WALLET_UPGRADE_PAYLOAD_MISMATCH", message: "validation error: implementation address disagrees with the catalog address for the target version"}
+                  value: {type: "VALIDATION_ERROR", code: "WALLET_UPGRADE_PAYLOAD_MISMATCH", message: "validation error: the calldata's implementation address disagrees with the catalog address for the target version"}
                 operationMismatch:
                   value: {type: "VALIDATION_ERROR", message: "validation error: the operation's transaction must target the wallet the path names"}
         "404":
@@ -530,26 +470,26 @@ paths:
                 versionNotFound:
                   value: {type: "NOT_FOUND", code: "WALLET_TYPE_VERSION_NOT_FOUND", message: "no version 2025.09.0 published for wallet type ecdsa"}
         "409":
-          description: Upgrade not accepted in the wallet's current state
+          description: The change is not allowed in the wallet's current state, or the wallet was modified concurrently by another request.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
               examples:
+                walletArchived:
+                  value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: wallet already in archived state"}
+                walletNotReady:
+                  value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be upgraded yet"}
+                walletNotUpgradeable:
+                  value: {type: "CONFLICT", code: "WALLET_NOT_UPGRADEABLE", message: "conflict error: the wallet's recorded version is not upgradeable through CREC"}
+                upgradeInProgress:
+                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
+                targetAlreadyRecorded:
+                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_TARGET_ALREADY_RECORDED", message: "conflict error: wallet is already recorded on version 2025.06.0"}
                 versionNotDeployed:
                   value: {type: "CONFLICT", code: "WALLET_TYPE_VERSION_NOT_DEPLOYED", message: "conflict error: version 2025.06.0 is not deployed on the wallet's network"}
                 versionDeprecated:
                   value: {type: "CONFLICT", code: "WALLET_TYPE_VERSION_DEPRECATED", message: "conflict error: version 2025.03.0 is deprecated and not supported as a target"}
-                targetAlreadyRecorded:
-                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_TARGET_ALREADY_RECORDED", message: "conflict error: wallet is already recorded on version 2025.06.0"}
-                upgradeInProgress:
-                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
-                walletNotUpgradeable:
-                  value: {type: "CONFLICT", code: "WALLET_NOT_UPGRADEABLE", message: "conflict error: the wallet's recorded version is not upgradeable through CREC"}
-                walletArchived:
-                  value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: cannot upgrade an archived wallet"}
-                walletNotReady:
-                  value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be upgraded yet"}
                 deploymentArchived:
                   value: {type: "CONFLICT", code: "RESOURCE_VERSION_CONFLICT", message: "conflict error: wallet type version deployment 3fa85f64-5717-4562-b3fc-2c963f66afa6 was archived by another request"}
         "500":
@@ -559,6 +499,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
               example: {type: "INTERNAL_ERROR", message: "An internal error occurred."}
+
+  /wallets/{wallet_id}/upgrades:
     get:
       tags:
         - Wallet Upgrades
@@ -566,8 +508,8 @@ paths:
       x-permissions: [crec:wallet:read]
       summary: Retrieves the implementation version history for a wallet.
       description: |
-        Implementation history for the wallet, upgrades and corrections
-        distinguished by `source`.
+        Returns the wallet's implementation version history. `source` tells
+        upgrades apart from operator corrections.
       parameters:
         - in: path
           name: wallet_id
@@ -601,7 +543,7 @@ paths:
           name: outcome
           description: Filter upgrades by outcome
           schema:
-            $ref: "#/components/schemas/WalletUpgradeOutcome"
+            $ref: "#/components/schemas/WalletActionOutcome"
       responses:
         "401":
           $ref: "#/components/responses/OrganizationNotFound"
@@ -636,7 +578,8 @@ paths:
       x-permissions: [crec:wallet:read]
       summary: Retrieves one wallet upgrade.
       description: |
-        One upgrade's outcome with its verbatim revert reason.
+        Returns one entry of the wallet's version history, including the
+        onchain revert reason when it failed.
       parameters:
         - in: path
           name: wallet_id
@@ -671,8 +614,6 @@ paths:
                 implementation_address: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
                 source: "crec_upgrade"
                 outcome: "failed"
-                operation_id: "c1e5b8d0-1234-5678-abcd-ef0123456789"
-                operation_status: "reverted"
                 failure_reason: "ERC1967Upgrade: upgrade fails if UUPS probe targets non-UUPS contract"
                 requested_by: {subject_type: "api_key", subject_id: "key-123", subject_name: "my-key"}
                 authorized_key: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
@@ -704,13 +645,12 @@ paths:
       x-permissions: [crec:wallet:management:write]
       summary: Submits a signed administrative wallet operation.
       description: |
-        Submits a signed administrative operation naming a capability the
-        wallet's version row publishes, with arguments by name. The enclosing
-        operation is a signed operation carrying exactly one transaction,
-        self-targeted at the wallet the path names, with a non-zero deadline.
-        Courier packs the published capability's ABI fragment with the
-        submitted arguments and authorization and requires the result to equal
-        the transaction's calldata byte for byte.
+        Submits a signed administrative operation that exercises a capability
+        published by the wallet's implementation version, with arguments by
+        name. Rejects a capability the version does not publish, an operation
+        that does not carry exactly one transaction targeting the wallet with a
+        non-zero deadline, and calldata that does not match the capability's
+        ABI fragment packed with the submitted arguments and authorization.
       parameters:
         - in: path
           name: wallet_id
@@ -727,8 +667,8 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateWalletAdminOperation"
             example:
-              capability: "revokeAuthorization"
-              arguments: {opId: "44"}
+              capability: "cancelAdminOperation"
+              arguments: {adminOperationId: "44"}
               authorization:
                 wallet_operation_id: "45"
                 deadline: 1735689600
@@ -752,10 +692,9 @@ paths:
               example:
                 admin_operation_id: "c1e5b8d0-1234-5678-abcd-ef0123456789"
                 wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                capability: "revokeAuthorization"
-                arguments: {opId: "44"}
+                capability: "cancelAdminOperation"
+                arguments: {adminOperationId: "44"}
                 outcome: "pending"
-                operation_status: "broadcasting"
                 requested_by: {subject_type: "api_key", subject_id: "key-123", subject_name: "my-key"}
                 authorized_key: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
                 created_at: 1715698800
@@ -803,8 +742,8 @@ paths:
       x-permissions: [crec:wallet:read]
       summary: Retrieves administrative operations for a wallet.
       description: |
-        Capability, arguments, authorizing key and outcome for the wallet's
-        administrative operations.
+        Returns the wallet's administrative operations with their capability,
+        arguments, authorizing key and outcome.
       parameters:
         - in: path
           name: wallet_id
@@ -863,7 +802,8 @@ paths:
       x-permissions: [crec:wallet:read]
       summary: Retrieves one administrative wallet operation.
       description: |
-        One administrative operation with its verbatim revert reason.
+        Returns one administrative operation of the wallet, including the
+        onchain revert reason when it failed.
       parameters:
         - in: path
           name: wallet_id
@@ -893,10 +833,9 @@ paths:
               example:
                 admin_operation_id: "c1e5b8d0-1234-5678-abcd-ef0123456789"
                 wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                capability: "revokeAuthorization"
-                arguments: {opId: "44"}
+                capability: "cancelAdminOperation"
+                arguments: {adminOperationId: "44"}
                 outcome: "succeeded"
-                operation_status: "confirmed"
                 requested_by: {subject_type: "api_key", subject_id: "key-123", subject_name: "my-key"}
                 authorized_key: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
                 created_at: 1715698800
@@ -2739,7 +2678,30 @@ components:
           example: "My wallet description"
           maxLength: 255
         status:
-          $ref: "#/components/schemas/WalletStatus"
+          type: string
+          description: Send `archived` to archive the wallet.
+          enum:
+            - archived
+          x-enum-varnames:
+            - UpdateWalletStatusArchived
+    PatchWallet:
+      oneOf:
+        - $ref: "#/components/schemas/UpdateWallet"
+        - $ref: "#/components/schemas/UpgradeWallet"
+      description: PATCH body for editing, archiving or upgrading a wallet.
+    WalletUpgradeAccepted:
+      description: The wallet after an accepted upgrade, with the upgrade to follow.
+      allOf:
+        - $ref: "#/components/schemas/Wallet"
+        - type: object
+          properties:
+            upgrade_id:
+              type: string
+              format: uuid
+              description: Identifier of the upgrade, readable at `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
+              example: "b3d1c2a4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          required:
+            - upgrade_id
     UpdateWatcher:
       description: Request body for updating a watcher.
       type: object
@@ -2803,13 +2765,9 @@ components:
           nullable: true
           description: The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
           example: "2025.06.0"
-        on_default_version:
-          type: boolean
-          description: True when the wallet's recorded version is the type's default on the wallet's network.
-          example: true
         is_upgradeable:
           type: boolean
-          description: Whether the wallet's recorded version can be upgraded through CREC. False while the wallet cannot be upgraded through CREC.
+          description: Whether the wallet can be upgraded through CREC.
           example: true
         created_at:
           $ref: "#/components/schemas/Timestamp"
@@ -2873,7 +2831,7 @@ components:
         - WalletVersionChangeSourceCRECUpgrade
         - WalletVersionChangeSourceOperatorCorrection
       example: "crec_upgrade"
-    WalletUpgradeOutcome:
+    WalletActionOutcome:
       type: string
       description: Outcome of a wallet upgrade or administrative operation.
       enum:
@@ -2882,10 +2840,10 @@ components:
         - failed
         - expired
       x-enum-varnames:
-        - WalletUpgradeOutcomePending
-        - WalletUpgradeOutcomeSucceeded
-        - WalletUpgradeOutcomeFailed
-        - WalletUpgradeOutcomeExpired
+        - WalletActionOutcomePending
+        - WalletActionOutcomeSucceeded
+        - WalletActionOutcomeFailed
+        - WalletActionOutcomeExpired
       example: "pending"
     WalletCapabilityDescriptor:
       description: A non-upgrade administrative capability a wallet type implementation version publishes.
@@ -2894,16 +2852,16 @@ components:
         name:
           type: string
           description: The capability name an administrative operation submission names.
-          example: "revokeAuthorization"
+          example: "cancelAdminOperation"
         abi_fragment:
           type: object
           additionalProperties: true
           description: Full ABI function object with parameter names and types. The packed result includes the 4-byte selector.
-          example: {type: "function", name: "revokeAuthorization", inputs: [{name: "opId", type: "uint256"}, {name: "deadline", type: "uint256"}], outputs: [], stateMutability: "nonpayable"}
+          example: {type: "function", name: "cancelAdminOperationWithAuthorization", inputs: [{name: "adminOperationId", type: "uint256"}, {name: "opId", type: "uint256"}, {name: "deadline", type: "uint256"}, {name: "signature", type: "bytes"}], outputs: [], stateMutability: "nonpayable"}
         eip712_type:
           type: string
           description: The pinned EIP-712 type string for this capability's signed struct.
-          example: "RevokeAuthorization(uint256 opId,uint256 deadline)"
+          example: "CancelAdminOperationAuthorization(uint256 adminOperationId,uint256 opId,uint256 deadline)"
       required:
         - name
         - abi_fragment
@@ -2941,7 +2899,7 @@ components:
           $ref: "#/components/schemas/WalletTypeVersionStatus"
         is_upgradeable:
           type: boolean
-          description: Whether a wallet recorded on this version can be upgraded through CREC. False on backfilled legacy rows.
+          description: Whether wallets on this version can be upgraded through CREC.
           example: true
         changelog:
           type: string
@@ -2951,7 +2909,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/WalletCapabilityDescriptor"
-          description: The non-upgrade administrative capabilities this implementation publishes. Empty on backfilled legacy rows.
+          description: The administrative capabilities this version publishes, other than upgrade. May be empty.
           example: []
         deployments:
           type: array
@@ -2970,7 +2928,7 @@ components:
         - deployments
         - created_at
     WalletTypeVersionList:
-      description: List of published implementation versions for a wallet type.
+      description: Every published implementation version for a wallet type that matches the filters. The list is complete and not paginated.
       type: object
       properties:
         data:
@@ -2978,13 +2936,8 @@ components:
           items:
             $ref: "#/components/schemas/WalletTypeVersion"
           example: []
-        has_more:
-          type: boolean
-          description: True if there are more versions to fetch
-          example: false
       required:
         - data
-        - has_more
     AdminAuthorization:
       type: object
       additionalProperties: false
@@ -3014,10 +2967,8 @@ components:
       additionalProperties: false
       description: |
         The signed operation enclosing an administrative action. Its chain and
-        wallet address come from the path. transactions stays an array because
-        the owner's EIP-712 signature covers the wallet's Operation struct, whose
-        transactions field is an array; it is capped at one because transactions
-        after an upgrade would run against code the owner never inspected.
+        wallet address come from the path. `transactions` must hold exactly one
+        transaction.
       properties:
         wallet_operation_id:
           $ref: "#/components/schemas/WalletOperationId"
@@ -3061,27 +3012,29 @@ components:
         - to
         - value
         - data
-    CreateWalletUpgrade:
+    UpgradeWallet:
       type: object
       additionalProperties: false
-      description: Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
+      description: Request body for upgrading a wallet with a client-signed upgrade. operation.deadline must equal authorization.deadline.
       properties:
+        status:
+          type: string
+          description: Must be `upgrading`.
+          enum:
+            - upgrading
+          x-enum-varnames:
+            - UpgradeWalletStatusUpgrading
         target_version:
           type: string
           description: A label the wallet type's catalog publishes.
           example: "2025.06.0"
-        implementation_address:
-          allOf:
-            - $ref: "#/components/schemas/EthereumAddress"
-          description: What the authorization commits to. Must equal the catalog's address for target_version on the wallet's network, both as declared and as decoded from the packed calldata.
-          example: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
         authorization:
           $ref: "#/components/schemas/AdminAuthorization"
         operation:
           $ref: "#/components/schemas/SignedAdminOperation"
       required:
+        - status
         - target_version
-        - implementation_address
         - authorization
         - operation
     WalletUpgrade:
@@ -3117,19 +3070,7 @@ components:
         source:
           $ref: "#/components/schemas/WalletVersionChangeSource"
         outcome:
-          $ref: "#/components/schemas/WalletUpgradeOutcome"
-        operation_id:
-          # switch to type: [string, "null"] when upgrading to OpenAPI 3.1.2
-          type: string
-          format: uuid
-          nullable: true
-          description: The internal operation. Null on a correction.
-          example: "c1e5b8d0-1234-5678-abcd-ef0123456789"
-        operation_status:
-          allOf:
-            - $ref: "#/components/schemas/OperationStatus"
-          description: The underlying lifecycle status while the upgrade is in flight.
-          example: "broadcasting"
+          $ref: "#/components/schemas/WalletActionOutcome"
         failure_reason:
           type: string
           description: The onchain revert reason, verbatim.
@@ -3178,13 +3119,13 @@ components:
       properties:
         capability:
           type: string
-          description: A name the wallet's version row publishes. An unpublished name is rejected.
-          example: "revokeAuthorization"
+          description: A capability the wallet's implementation version publishes. An unpublished name is rejected.
+          example: "cancelAdminOperation"
         arguments:
           type: object
           additionalProperties: true
           description: "Values keyed by parameter name, canonically encoded: integers as decimal strings, addresses lowercase hex, absent distinguished from null."
-          example: {opId: "44"}
+          example: {adminOperationId: "44"}
         authorization:
           $ref: "#/components/schemas/AdminAuthorization"
         operation:
@@ -3201,7 +3142,7 @@ components:
         admin_operation_id:
           type: string
           format: uuid
-          description: The internal operation's identifier
+          description: Unique identifier for the administrative operation
           example: "c1e5b8d0-1234-5678-abcd-ef0123456789"
         wallet_id:
           type: string
@@ -3211,19 +3152,14 @@ components:
         capability:
           type: string
           description: The capability the operation exercises
-          example: "revokeAuthorization"
+          example: "cancelAdminOperation"
         arguments:
           type: object
           additionalProperties: true
           description: As submitted, canonically encoded
-          example: {opId: "44"}
+          example: {adminOperationId: "44"}
         outcome:
-          $ref: "#/components/schemas/WalletUpgradeOutcome"
-        operation_status:
-          allOf:
-            - $ref: "#/components/schemas/OperationStatus"
-          description: The underlying lifecycle status while the operation is in flight.
-          example: "broadcasting"
+          $ref: "#/components/schemas/WalletActionOutcome"
         failure_reason:
           type: string
           description: The onchain revert reason, verbatim.

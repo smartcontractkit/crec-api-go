@@ -413,6 +413,60 @@ func (e SubjectType) Valid() bool {
 	}
 }
 
+// Defines values for UpdateWalletStatus.
+const (
+	UpdateWalletStatusArchived UpdateWalletStatus = "archived"
+)
+
+// Valid indicates whether the value is a known member of the UpdateWalletStatus enum.
+func (e UpdateWalletStatus) Valid() bool {
+	switch e {
+	case UpdateWalletStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpgradeWalletStatus.
+const (
+	UpgradeWalletStatusUpgrading UpgradeWalletStatus = "upgrading"
+)
+
+// Valid indicates whether the value is a known member of the UpgradeWalletStatus enum.
+func (e UpgradeWalletStatus) Valid() bool {
+	switch e {
+	case UpgradeWalletStatusUpgrading:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WalletActionOutcome.
+const (
+	WalletActionOutcomeExpired   WalletActionOutcome = "expired"
+	WalletActionOutcomeFailed    WalletActionOutcome = "failed"
+	WalletActionOutcomePending   WalletActionOutcome = "pending"
+	WalletActionOutcomeSucceeded WalletActionOutcome = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WalletActionOutcome enum.
+func (e WalletActionOutcome) Valid() bool {
+	switch e {
+	case WalletActionOutcomeExpired:
+		return true
+	case WalletActionOutcomeFailed:
+		return true
+	case WalletActionOutcomePending:
+		return true
+	case WalletActionOutcomeSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WalletStatus.
 const (
 	WalletStatusArchived  WalletStatus = "archived"
@@ -479,30 +533,6 @@ func (e WalletTypeVersionStatus) Valid() bool {
 	case WalletTypeVersionStatusActive:
 		return true
 	case WalletTypeVersionStatusDeprecated:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WalletUpgradeOutcome.
-const (
-	WalletUpgradeOutcomeExpired   WalletUpgradeOutcome = "expired"
-	WalletUpgradeOutcomeFailed    WalletUpgradeOutcome = "failed"
-	WalletUpgradeOutcomePending   WalletUpgradeOutcome = "pending"
-	WalletUpgradeOutcomeSucceeded WalletUpgradeOutcome = "succeeded"
-)
-
-// Valid indicates whether the value is a known member of the WalletUpgradeOutcome enum.
-func (e WalletUpgradeOutcome) Valid() bool {
-	switch e {
-	case WalletUpgradeOutcomeExpired:
-		return true
-	case WalletUpgradeOutcomeFailed:
-		return true
-	case WalletUpgradeOutcomePending:
-		return true
-	case WalletUpgradeOutcomeSucceeded:
 		return true
 	default:
 		return false
@@ -756,34 +786,13 @@ type CreateWalletAdminOperation struct {
 	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
 	Authorization AdminAuthorization `json:"authorization"`
 
-	// Capability A name the wallet's version row publishes. An unpublished name is rejected.
+	// Capability A capability the wallet's implementation version publishes. An unpublished name is rejected.
 	Capability string `json:"capability"`
 
 	// Operation The signed operation enclosing an administrative action. Its chain and
-	// wallet address come from the path. transactions stays an array because
-	// the owner's EIP-712 signature covers the wallet's Operation struct, whose
-	// transactions field is an array; it is capped at one because transactions
-	// after an upgrade would run against code the owner never inspected.
+	// wallet address come from the path. `transactions` must hold exactly one
+	// transaction.
 	Operation SignedAdminOperation `json:"operation"`
-}
-
-// CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
-type CreateWalletUpgrade struct {
-	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
-	Authorization AdminAuthorization `json:"authorization"`
-
-	// ImplementationAddress What the authorization commits to. Must equal the catalog's address for target_version on the wallet's network, both as declared and as decoded from the packed calldata.
-	ImplementationAddress EthereumAddress `json:"implementation_address"`
-
-	// Operation The signed operation enclosing an administrative action. Its chain and
-	// wallet address come from the path. transactions stays an array because
-	// the owner's EIP-712 signature covers the wallet's Operation struct, whose
-	// transactions field is an array; it is capped at one because transactions
-	// after an upgrade would run against code the owner never inspected.
-	Operation SignedAdminOperation `json:"operation"`
-
-	// TargetVersion A label the wallet type's catalog publishes.
-	TargetVersion string `json:"target_version"`
 }
 
 // CreateWatcher Request body for creating a new watcher (service-based or ABI-based).
@@ -1185,6 +1194,11 @@ type PatchOperation struct {
 	union json.RawMessage
 }
 
+// PatchWallet PATCH body for editing, archiving or upgrading a wallet.
+type PatchWallet struct {
+	union json.RawMessage
+}
+
 // Query Chain query resource loaded from chain_queries.
 type Query struct {
 	// AcceptedAt Unix timestamp in seconds
@@ -1325,10 +1339,8 @@ type RSAPublicKey struct {
 type RSASignersList = []RSAPublicKey
 
 // SignedAdminOperation The signed operation enclosing an administrative action. Its chain and
-// wallet address come from the path. transactions stays an array because
-// the owner's EIP-712 signature covers the wallet's Operation struct, whose
-// transactions field is an array; it is capped at one because transactions
-// after an upgrade would run against code the owner never inspected.
+// wallet address come from the path. `transactions` must hold exactly one
+// transaction.
 type SignedAdminOperation struct {
 	// Deadline Unix timestamp deadline for the operation. Zero is rejected.
 	Deadline int64 `json:"deadline"`
@@ -1420,9 +1432,12 @@ type UpdateWallet struct {
 	// Name New name for the wallet
 	Name *string `json:"name,omitempty"`
 
-	// Status Status of a wallet entity
-	Status *WalletStatus `json:"status,omitempty"`
+	// Status Send `archived` to archive the wallet.
+	Status *UpdateWalletStatus `json:"status,omitempty"`
 }
+
+// UpdateWalletStatus Send `archived` to archive the wallet.
+type UpdateWalletStatus string
 
 // UpdateWatcher Request body for updating a watcher.
 type UpdateWatcher struct {
@@ -1432,6 +1447,26 @@ type UpdateWatcher struct {
 	// Status Status of a watcher entity
 	Status *WatcherStatus `json:"status,omitempty"`
 }
+
+// UpgradeWallet Request body for upgrading a wallet with a client-signed upgrade. operation.deadline must equal authorization.deadline.
+type UpgradeWallet struct {
+	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
+	Authorization AdminAuthorization `json:"authorization"`
+
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. `transactions` must hold exactly one
+	// transaction.
+	Operation SignedAdminOperation `json:"operation"`
+
+	// Status Must be `upgrading`.
+	Status UpgradeWalletStatus `json:"status"`
+
+	// TargetVersion A label the wallet type's catalog publishes.
+	TargetVersion string `json:"target_version"`
+}
+
+// UpgradeWalletStatus Must be `upgrading`.
+type UpgradeWalletStatus string
 
 // Wallet A wallet resource.
 type Wallet struct {
@@ -1465,14 +1500,11 @@ type Wallet struct {
 	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
 	ImplementationVersion *string `json:"implementation_version,omitempty"`
 
-	// IsUpgradeable Whether the wallet's recorded version can be upgraded through CREC. False while the wallet cannot be upgraded through CREC.
+	// IsUpgradeable Whether the wallet can be upgraded through CREC.
 	IsUpgradeable *bool `json:"is_upgradeable,omitempty"`
 
 	// Name Name of the wallet
 	Name string `json:"name"`
-
-	// OnDefaultVersion True when the wallet's recorded version is the type's default on the wallet's network.
-	OnDefaultVersion *bool `json:"on_default_version,omitempty"`
 
 	// Status Status of a wallet entity
 	Status WalletStatus `json:"status"`
@@ -1496,9 +1528,12 @@ type Wallet struct {
 	WalletType WalletType `json:"wallet_type"`
 }
 
+// WalletActionOutcome Outcome of a wallet upgrade or administrative operation.
+type WalletActionOutcome string
+
 // WalletAdminOperation A signature-authorized administrative wallet operation.
 type WalletAdminOperation struct {
-	// AdminOperationId The internal operation's identifier
+	// AdminOperationId Unique identifier for the administrative operation
 	AdminOperationId openapi_types.UUID `json:"admin_operation_id"`
 
 	// Arguments As submitted, canonically encoded
@@ -1516,11 +1551,8 @@ type WalletAdminOperation struct {
 	// FailureReason The onchain revert reason, verbatim.
 	FailureReason *string `json:"failure_reason,omitempty"`
 
-	// OperationStatus The underlying lifecycle status while the operation is in flight.
-	OperationStatus *OperationStatus `json:"operation_status,omitempty"`
-
 	// Outcome Outcome of a wallet upgrade or administrative operation.
-	Outcome WalletUpgradeOutcome `json:"outcome"`
+	Outcome WalletActionOutcome `json:"outcome"`
 
 	// RequestedBy Subject used to describe who initiated, signed, or cancelled an operation. `subject_name` is informational; `subject_id` remains the stable identifier for filtering and equality.
 	RequestedBy Subject `json:"requested_by"`
@@ -1598,7 +1630,7 @@ type WalletType string
 
 // WalletTypeVersion A published implementation version of a wallet type.
 type WalletTypeVersion struct {
-	// Capabilities The non-upgrade administrative capabilities this implementation publishes. Empty on backfilled legacy rows.
+	// Capabilities The administrative capabilities this version publishes, other than upgrade. May be empty.
 	Capabilities []WalletCapabilityDescriptor `json:"capabilities"`
 
 	// Changelog Release notes for the version.
@@ -1613,7 +1645,7 @@ type WalletTypeVersion struct {
 	// ImplementationVersion Operator-assigned label, unique per wallet type. Opaque, never ordered or parsed.
 	ImplementationVersion string `json:"implementation_version"`
 
-	// IsUpgradeable Whether a wallet recorded on this version can be upgraded through CREC. False on backfilled legacy rows.
+	// IsUpgradeable Whether wallets on this version can be upgraded through CREC.
 	IsUpgradeable bool `json:"is_upgradeable"`
 
 	// Status Support state of a wallet type implementation version. A deprecated version is not a supported upgrade target.
@@ -1635,12 +1667,9 @@ type WalletTypeVersionDeployment struct {
 	IsDefault bool `json:"is_default"`
 }
 
-// WalletTypeVersionList List of published implementation versions for a wallet type.
+// WalletTypeVersionList Every published implementation version for a wallet type that matches the filters. The list is complete and not paginated.
 type WalletTypeVersionList struct {
 	Data []WalletTypeVersion `json:"data"`
-
-	// HasMore True if there are more versions to fetch
-	HasMore bool `json:"has_more"`
 }
 
 // WalletTypeVersionStatus Support state of a wallet type implementation version. A deprecated version is not a supported upgrade target.
@@ -1663,14 +1692,8 @@ type WalletUpgrade struct {
 	// ImplementationAddress The implementation address the authorization commits to. Null on a correction.
 	ImplementationAddress *EthereumAddress `json:"implementation_address,omitempty"`
 
-	// OperationId The internal operation. Null on a correction.
-	OperationId *openapi_types.UUID `json:"operation_id,omitempty"`
-
-	// OperationStatus The underlying lifecycle status while the upgrade is in flight.
-	OperationStatus *OperationStatus `json:"operation_status,omitempty"`
-
 	// Outcome Outcome of a wallet upgrade or administrative operation.
-	Outcome WalletUpgradeOutcome `json:"outcome"`
+	Outcome WalletActionOutcome `json:"outcome"`
 
 	// RequestedBy Subject used to describe who initiated, signed, or cancelled an operation. `subject_name` is informational; `subject_id` remains the stable identifier for filtering and equality.
 	RequestedBy Subject `json:"requested_by"`
@@ -1691,6 +1714,69 @@ type WalletUpgrade struct {
 	WalletId openapi_types.UUID `json:"wallet_id"`
 }
 
+// WalletUpgradeAccepted defines model for WalletUpgradeAccepted.
+type WalletUpgradeAccepted struct {
+	// Address 42-character hex Ethereum address
+	Address EthereumAddress `json:"address"`
+
+	// AllowedEcdsaSigners DEPRECATED - use WalletConfiguration instead. List of allowed ECDSA public signing keys (Ethereum addresses)
+	AllowedEcdsaSigners ECDSASignersList `json:"allowed_ecdsa_signers"`
+
+	// AllowedRsaSigners DEPRECATED - use WalletConfiguration instead. List of allowed RSA public signing keys
+	AllowedRsaSigners RSASignersList `json:"allowed_rsa_signers"`
+
+	// ChainSelector Chain selector identifier for the blockchain network
+	ChainSelector ChainSelector `json:"chain_selector"`
+
+	// Configuration Type-specific wallet configuration. The structure depends on the accompanying wallet_type and is validated by the server at wallet-creation time, not by this schema - this allows wallet types unknown to this spec (e.g. third-party types registered directly in the courier) to carry their own configuration shape.
+	Configuration WalletConfiguration `json:"configuration"`
+
+	// CreatedAt Unix timestamp in seconds
+	CreatedAt *Timestamp `json:"created_at,omitempty"`
+
+	// CreatedBy Actor that created the resource. Null when there is no attributable subject (e.g. background job).
+	CreatedBy *Actor `json:"created_by,omitempty"`
+
+	// DefaultVersion The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
+	DefaultVersion *string `json:"default_version,omitempty"`
+
+	// Description Description of the wallet
+	Description *string `json:"description,omitempty"`
+
+	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
+	ImplementationVersion *string `json:"implementation_version,omitempty"`
+
+	// IsUpgradeable Whether the wallet can be upgraded through CREC.
+	IsUpgradeable *bool `json:"is_upgradeable,omitempty"`
+
+	// Name Name of the wallet
+	Name string `json:"name"`
+
+	// Status Status of a wallet entity
+	Status WalletStatus `json:"status"`
+
+	// StatusChannelId Channel ID where wallet status events are published
+	StatusChannelId *openapi_types.UUID `json:"status_channel_id,omitempty"`
+
+	// UpdatedAt Unix timestamp in seconds
+	UpdatedAt *Timestamp `json:"updated_at,omitempty"`
+
+	// UpdatedBy Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject.
+	UpdatedBy *Actor `json:"updated_by,omitempty"`
+
+	// UpgradeId Identifier of the upgrade, readable at `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
+	UpgradeId openapi_types.UUID `json:"upgrade_id"`
+
+	// WalletId Unique identifier for the wallet
+	WalletId openapi_types.UUID `json:"wallet_id"`
+
+	// WalletOwnerAddress 42-character hex Ethereum address
+	WalletOwnerAddress EthereumAddress `json:"wallet_owner_address"`
+
+	// WalletType Type of wallet
+	WalletType WalletType `json:"wallet_type"`
+}
+
 // WalletUpgradeList Paginated list of wallet implementation version changes.
 type WalletUpgradeList struct {
 	Data []WalletUpgrade `json:"data"`
@@ -1698,9 +1784,6 @@ type WalletUpgradeList struct {
 	// HasMore True if there are more upgrades to fetch
 	HasMore bool `json:"has_more"`
 }
-
-// WalletUpgradeOutcome Outcome of a wallet upgrade or administrative operation.
-type WalletUpgradeOutcome string
 
 // WalletVersionChangeSource Writer of a wallet's recorded implementation version.
 type WalletVersionChangeSource string
@@ -2103,7 +2186,7 @@ type ListWalletUpgradesParams struct {
 	Source *WalletVersionChangeSource `form:"source,omitempty" json:"source,omitempty"`
 
 	// Outcome Filter upgrades by outcome
-	Outcome *WalletUpgradeOutcome `form:"outcome,omitempty" json:"outcome,omitempty"`
+	Outcome *WalletActionOutcome `form:"outcome,omitempty" json:"outcome,omitempty"`
 }
 
 // CreateChannelJSONRequestBody defines body for CreateChannel for application/json ContentType.
@@ -2131,13 +2214,10 @@ type UpdateWatcherJSONRequestBody = UpdateWatcher
 type CreateWalletJSONRequestBody = CreateWallet
 
 // UpdateWalletJSONRequestBody defines body for UpdateWallet for application/json ContentType.
-type UpdateWalletJSONRequestBody = UpdateWallet
+type UpdateWalletJSONRequestBody = PatchWallet
 
 // CreateWalletAdminOperationJSONRequestBody defines body for CreateWalletAdminOperation for application/json ContentType.
 type CreateWalletAdminOperationJSONRequestBody = CreateWalletAdminOperation
-
-// CreateWalletUpgradeJSONRequestBody defines body for CreateWalletUpgrade for application/json ContentType.
-type CreateWalletUpgradeJSONRequestBody = CreateWalletUpgrade
 
 // Getter for additional properties for GenericProofObject. Returns the specified
 // element and whether it was found
@@ -2560,6 +2640,68 @@ func (t *PatchOperation) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsUpdateWallet returns the union data inside the PatchWallet as a UpdateWallet
+func (t PatchWallet) AsUpdateWallet() (UpdateWallet, error) {
+	var body UpdateWallet
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateWallet overwrites any union data inside the PatchWallet as the provided UpdateWallet
+func (t *PatchWallet) FromUpdateWallet(v UpdateWallet) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUpdateWallet performs a merge with any union data inside the PatchWallet, using the provided UpdateWallet
+func (t *PatchWallet) MergeUpdateWallet(v UpdateWallet) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpgradeWallet returns the union data inside the PatchWallet as a UpgradeWallet
+func (t PatchWallet) AsUpgradeWallet() (UpgradeWallet, error) {
+	var body UpgradeWallet
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpgradeWallet overwrites any union data inside the PatchWallet as the provided UpgradeWallet
+func (t *PatchWallet) FromUpgradeWallet(v UpgradeWallet) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUpgradeWallet performs a merge with any union data inside the PatchWallet, using the provided UpgradeWallet
+func (t *PatchWallet) MergeUpgradeWallet(v UpgradeWallet) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PatchWallet) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PatchWallet) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsLatestBlockSelection returns the union data inside the QueryBlockSelection as a LatestBlockSelection
 func (t QueryBlockSelection) AsLatestBlockSelection() (LatestBlockSelection, error) {
 	var body LatestBlockSelection
@@ -2756,7 +2898,7 @@ type ServerInterface interface {
 	// Retrieves a specific wallet by ID.
 	// (GET /wallets/{wallet_id})
 	GetWallet(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
-	// Updates a wallet name.
+	// Updates, archives or upgrades a wallet.
 	// (PATCH /wallets/{wallet_id})
 	UpdateWallet(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
 	// Retrieves administrative operations for a wallet.
@@ -2771,9 +2913,6 @@ type ServerInterface interface {
 	// Retrieves the implementation version history for a wallet.
 	// (GET /wallets/{wallet_id}/upgrades)
 	ListWalletUpgrades(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, params ListWalletUpgradesParams)
-	// Submits a client-signed wallet upgrade.
-	// (POST /wallets/{wallet_id}/upgrades)
-	CreateWalletUpgrade(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
 	// Retrieves one wallet upgrade.
 	// (GET /wallets/{wallet_id}/upgrades/{upgrade_id})
 	GetWalletUpgrade(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, upgradeId openapi_types.UUID)
@@ -4694,38 +4833,6 @@ func (siw *ServerInterfaceWrapper) ListWalletUpgrades(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
-// CreateWalletUpgrade operation middleware
-func (siw *ServerInterfaceWrapper) CreateWalletUpgrade(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "wallet_id" -------------
-	var walletId openapi_types.UUID
-
-	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
-		return
-	}
-
-	ctx := r.Context()
-
-	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
-
-	r = r.WithContext(ctx)
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateWalletUpgrade(w, r, walletId)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
 // GetWalletUpgrade operation middleware
 func (siw *ServerInterfaceWrapper) GetWalletUpgrade(w http.ResponseWriter, r *http.Request) {
 
@@ -4917,7 +5024,6 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations", wrapper.CreateWalletAdminOperation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations/{admin_operation_id}", wrapper.GetWalletAdminOperation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades", wrapper.ListWalletUpgrades)
-	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades", wrapper.CreateWalletUpgrade)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades/{upgrade_id}", wrapper.GetWalletUpgrade)
 
 	return m
