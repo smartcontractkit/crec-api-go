@@ -548,6 +548,10 @@ paths:
                   value: {type: "CONFLICT", code: "WALLET_NOT_UPGRADEABLE", message: "conflict error: the wallet's recorded version is not upgradeable through CREC"}
                 walletArchived:
                   value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: cannot upgrade an archived wallet"}
+                walletNotReady:
+                  value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be upgraded yet"}
+                deploymentArchived:
+                  value: {type: "CONFLICT", code: "RESOURCE_VERSION_CONFLICT", message: "conflict error: wallet type version deployment 3fa85f64-5717-4562-b3fc-2c963f66afa6 was archived by another request"}
         "500":
           description: Internal server error
           content:
@@ -3060,7 +3064,7 @@ components:
     CreateWalletUpgrade:
       type: object
       additionalProperties: false
-      description: Request body for submitting a client-signed wallet upgrade.
+      description: Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
       properties:
         target_version:
           type: string
@@ -3126,6 +3130,11 @@ components:
             - $ref: "#/components/schemas/OperationStatus"
           description: The underlying lifecycle status while the upgrade is in flight.
           example: "broadcasting"
+        transaction_hash:
+          type: string
+          nullable: true
+          description: Onchain transaction hash of the relaying operation. Null until it is broadcast, and for corrections, which relay nothing.
+          example: "0x2a503c6bf0140f7bb86f71d4fb658cd514039c5945e3c2f7c9ae0db228fcc6a2"
         failure_reason:
           type: string
           description: The onchain revert reason, verbatim.

@@ -769,7 +769,7 @@ type CreateWalletAdminOperation struct {
 	Operation SignedAdminOperation `json:"operation"`
 }
 
-// CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade.
+// CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
 type CreateWalletUpgrade struct {
 	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
 	Authorization AdminAuthorization `json:"authorization"`
@@ -1682,6 +1682,9 @@ type WalletUpgrade struct {
 
 	// ToVersion The version the wallet is recorded on after the event.
 	ToVersion string `json:"to_version"`
+
+	// TransactionHash Onchain transaction hash of the relaying operation. Null until it is broadcast, and for corrections, which relay nothing.
+	TransactionHash *string `json:"transaction_hash,omitempty"`
 
 	// UpdatedAt Unix timestamp in seconds
 	UpdatedAt Timestamp `json:"updated_at"`
