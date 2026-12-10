@@ -3038,7 +3038,7 @@ components:
         - authorization
         - operation
     WalletUpgrade:
-      description: A wallet implementation version change.
+      description: A wallet implementation version change. `operation` is the operation that relays the upgrade onchain, returned on the single-upgrade read; absent on corrections and in listings.
       type: object
       properties:
         upgrade_id:
@@ -3075,6 +3075,8 @@ components:
           type: string
           description: The onchain revert reason, verbatim.
           example: "ERC1967Upgrade: upgrade fails if UUPS probe targets non-UUPS contract"
+        operation:
+          $ref: "#/components/schemas/Operation"
         requested_by:
           $ref: "#/components/schemas/Subject"
         authorized_key:
