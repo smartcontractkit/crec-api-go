@@ -52,23 +52,35 @@ func (e ApplicationErrorType) Valid() bool {
 
 // Defines values for ApplicationErrorCode.
 const (
-	ApplicationErrorCodeChainUnavailable         ApplicationErrorCode = "CHAIN_UNAVAILABLE"
-	ApplicationErrorCodeChannelAlreadyExists     ApplicationErrorCode = "CHANNEL_ALREADY_EXISTS"
-	ApplicationErrorCodeChannelArchived          ApplicationErrorCode = "CHANNEL_ARCHIVED"
-	ApplicationErrorCodeChannelNotFound          ApplicationErrorCode = "CHANNEL_NOT_FOUND"
-	ApplicationErrorCodeIdempotencyKeyMismatch   ApplicationErrorCode = "IDEMPOTENCY_KEY_MISMATCH"
-	ApplicationErrorCodeOperationDeadlineElapsed ApplicationErrorCode = "OPERATION_DEADLINE_ELAPSED"
-	ApplicationErrorCodeOperationNotCancellable  ApplicationErrorCode = "OPERATION_NOT_CANCELLABLE"
-	ApplicationErrorCodeOperationNotFinalizable  ApplicationErrorCode = "OPERATION_NOT_FINALIZABLE"
-	ApplicationErrorCodeOperationNotFound        ApplicationErrorCode = "OPERATION_NOT_FOUND"
-	ApplicationErrorCodeQueryNotFound            ApplicationErrorCode = "QUERY_NOT_FOUND"
-	ApplicationErrorCodeResourceVersionConflict  ApplicationErrorCode = "RESOURCE_VERSION_CONFLICT"
-	ApplicationErrorCodeWalletAlreadyArchived    ApplicationErrorCode = "WALLET_ALREADY_ARCHIVED"
-	ApplicationErrorCodeWalletAlreadyExists      ApplicationErrorCode = "WALLET_ALREADY_EXISTS"
-	ApplicationErrorCodeWalletNotFound           ApplicationErrorCode = "WALLET_NOT_FOUND"
-	ApplicationErrorCodeWalletNotReady           ApplicationErrorCode = "WALLET_NOT_READY"
-	ApplicationErrorCodeWatcherAlreadyExists     ApplicationErrorCode = "WATCHER_ALREADY_EXISTS"
-	ApplicationErrorCodeWatcherNotFound          ApplicationErrorCode = "WATCHER_NOT_FOUND"
+	ApplicationErrorCodeChainUnavailable                    ApplicationErrorCode = "CHAIN_UNAVAILABLE"
+	ApplicationErrorCodeChannelAlreadyExists                ApplicationErrorCode = "CHANNEL_ALREADY_EXISTS"
+	ApplicationErrorCodeChannelArchived                     ApplicationErrorCode = "CHANNEL_ARCHIVED"
+	ApplicationErrorCodeChannelNotFound                     ApplicationErrorCode = "CHANNEL_NOT_FOUND"
+	ApplicationErrorCodeIdempotencyKeyMismatch              ApplicationErrorCode = "IDEMPOTENCY_KEY_MISMATCH"
+	ApplicationErrorCodeOperationDeadlineElapsed            ApplicationErrorCode = "OPERATION_DEADLINE_ELAPSED"
+	ApplicationErrorCodeOperationNotCancellable             ApplicationErrorCode = "OPERATION_NOT_CANCELLABLE"
+	ApplicationErrorCodeOperationNotFinalizable             ApplicationErrorCode = "OPERATION_NOT_FINALIZABLE"
+	ApplicationErrorCodeOperationNotFound                   ApplicationErrorCode = "OPERATION_NOT_FOUND"
+	ApplicationErrorCodeQueryNotFound                       ApplicationErrorCode = "QUERY_NOT_FOUND"
+	ApplicationErrorCodeResourceVersionConflict             ApplicationErrorCode = "RESOURCE_VERSION_CONFLICT"
+	ApplicationErrorCodeWalletAdminOperationNotFound        ApplicationErrorCode = "WALLET_ADMIN_OPERATION_NOT_FOUND"
+	ApplicationErrorCodeWalletAdminOperationPayloadMismatch ApplicationErrorCode = "WALLET_ADMIN_OPERATION_PAYLOAD_MISMATCH"
+	ApplicationErrorCodeWalletAlreadyArchived               ApplicationErrorCode = "WALLET_ALREADY_ARCHIVED"
+	ApplicationErrorCodeWalletAlreadyExists                 ApplicationErrorCode = "WALLET_ALREADY_EXISTS"
+	ApplicationErrorCodeWalletCapabilityNotSupported        ApplicationErrorCode = "WALLET_CAPABILITY_NOT_SUPPORTED"
+	ApplicationErrorCodeWalletNotFound                      ApplicationErrorCode = "WALLET_NOT_FOUND"
+	ApplicationErrorCodeWalletNotReady                      ApplicationErrorCode = "WALLET_NOT_READY"
+	ApplicationErrorCodeWalletNotUpgradeable                ApplicationErrorCode = "WALLET_NOT_UPGRADEABLE"
+	ApplicationErrorCodeWalletTypeVersionDeprecated         ApplicationErrorCode = "WALLET_TYPE_VERSION_DEPRECATED"
+	ApplicationErrorCodeWalletTypeVersionNotDeployed        ApplicationErrorCode = "WALLET_TYPE_VERSION_NOT_DEPLOYED"
+	ApplicationErrorCodeWalletTypeVersionNotFound           ApplicationErrorCode = "WALLET_TYPE_VERSION_NOT_FOUND"
+	ApplicationErrorCodeWalletUpgradeInProgress             ApplicationErrorCode = "WALLET_UPGRADE_IN_PROGRESS"
+	ApplicationErrorCodeWalletUpgradeNotFound               ApplicationErrorCode = "WALLET_UPGRADE_NOT_FOUND"
+	ApplicationErrorCodeWalletUpgradePayloadMismatch        ApplicationErrorCode = "WALLET_UPGRADE_PAYLOAD_MISMATCH"
+	ApplicationErrorCodeWalletUpgradeTargetAlreadyRecorded  ApplicationErrorCode = "WALLET_UPGRADE_TARGET_ALREADY_RECORDED"
+	ApplicationErrorCodeWalletUpgradeTypeMismatch           ApplicationErrorCode = "WALLET_UPGRADE_TYPE_MISMATCH"
+	ApplicationErrorCodeWatcherAlreadyExists                ApplicationErrorCode = "WATCHER_ALREADY_EXISTS"
+	ApplicationErrorCodeWatcherNotFound                     ApplicationErrorCode = "WATCHER_NOT_FOUND"
 )
 
 // Valid indicates whether the value is a known member of the ApplicationErrorCode enum.
@@ -96,13 +108,37 @@ func (e ApplicationErrorCode) Valid() bool {
 		return true
 	case ApplicationErrorCodeResourceVersionConflict:
 		return true
+	case ApplicationErrorCodeWalletAdminOperationNotFound:
+		return true
+	case ApplicationErrorCodeWalletAdminOperationPayloadMismatch:
+		return true
 	case ApplicationErrorCodeWalletAlreadyArchived:
 		return true
 	case ApplicationErrorCodeWalletAlreadyExists:
 		return true
+	case ApplicationErrorCodeWalletCapabilityNotSupported:
+		return true
 	case ApplicationErrorCodeWalletNotFound:
 		return true
 	case ApplicationErrorCodeWalletNotReady:
+		return true
+	case ApplicationErrorCodeWalletNotUpgradeable:
+		return true
+	case ApplicationErrorCodeWalletTypeVersionDeprecated:
+		return true
+	case ApplicationErrorCodeWalletTypeVersionNotDeployed:
+		return true
+	case ApplicationErrorCodeWalletTypeVersionNotFound:
+		return true
+	case ApplicationErrorCodeWalletUpgradeInProgress:
+		return true
+	case ApplicationErrorCodeWalletUpgradeNotFound:
+		return true
+	case ApplicationErrorCodeWalletUpgradePayloadMismatch:
+		return true
+	case ApplicationErrorCodeWalletUpgradeTargetAlreadyRecorded:
+		return true
+	case ApplicationErrorCodeWalletUpgradeTypeMismatch:
 		return true
 	case ApplicationErrorCodeWatcherAlreadyExists:
 		return true
@@ -377,6 +413,45 @@ func (e SubjectType) Valid() bool {
 	}
 }
 
+// Defines values for UpdateWalletStatus.
+const (
+	UpdateWalletStatusArchived UpdateWalletStatus = "archived"
+)
+
+// Valid indicates whether the value is a known member of the UpdateWalletStatus enum.
+func (e UpdateWalletStatus) Valid() bool {
+	switch e {
+	case UpdateWalletStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WalletActionOutcome.
+const (
+	WalletActionOutcomeExpired   WalletActionOutcome = "expired"
+	WalletActionOutcomeFailed    WalletActionOutcome = "failed"
+	WalletActionOutcomePending   WalletActionOutcome = "pending"
+	WalletActionOutcomeSucceeded WalletActionOutcome = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the WalletActionOutcome enum.
+func (e WalletActionOutcome) Valid() bool {
+	switch e {
+	case WalletActionOutcomeExpired:
+		return true
+	case WalletActionOutcomeFailed:
+		return true
+	case WalletActionOutcomePending:
+		return true
+	case WalletActionOutcomeSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WalletStatus.
 const (
 	WalletStatusArchived  WalletStatus = "archived"
@@ -384,6 +459,7 @@ const (
 	WalletStatusDeploying WalletStatus = "deploying"
 	WalletStatusFailed    WalletStatus = "failed"
 	WalletStatusPending   WalletStatus = "pending"
+	WalletStatusUpgrading WalletStatus = "upgrading"
 )
 
 // Valid indicates whether the value is a known member of the WalletStatus enum.
@@ -398,6 +474,8 @@ func (e WalletStatus) Valid() bool {
 	case WalletStatusFailed:
 		return true
 	case WalletStatusPending:
+		return true
+	case WalletStatusUpgrading:
 		return true
 	default:
 		return false
@@ -422,6 +500,42 @@ func (e WalletType) Valid() bool {
 	case WalletTypeProtectedRSA:
 		return true
 	case WalletTypeRSA:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WalletTypeVersionStatus.
+const (
+	WalletTypeVersionStatusActive     WalletTypeVersionStatus = "active"
+	WalletTypeVersionStatusDeprecated WalletTypeVersionStatus = "deprecated"
+)
+
+// Valid indicates whether the value is a known member of the WalletTypeVersionStatus enum.
+func (e WalletTypeVersionStatus) Valid() bool {
+	switch e {
+	case WalletTypeVersionStatusActive:
+		return true
+	case WalletTypeVersionStatusDeprecated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WalletVersionChangeSource.
+const (
+	WalletVersionChangeSourceCRECUpgrade        WalletVersionChangeSource = "crec_upgrade"
+	WalletVersionChangeSourceOperatorCorrection WalletVersionChangeSource = "operator_correction"
+)
+
+// Valid indicates whether the value is a known member of the WalletVersionChangeSource enum.
+func (e WalletVersionChangeSource) Valid() bool {
+	switch e {
+	case WalletVersionChangeSourceCRECUpgrade:
+		return true
+	case WalletVersionChangeSourceOperatorCorrection:
 		return true
 	default:
 		return false
@@ -457,6 +571,30 @@ func (e WatcherStatus) Valid() bool {
 
 // Actor Resource attribution actor — "<subject_id>:<email>" for a user, "api:<subject_id>" for an API key.
 type Actor = string
+
+// AdminAuthorization Owner signature over an administrative capability's pinned EIP-712 struct.
+type AdminAuthorization struct {
+	// Deadline Unix timestamp deadline for the authorization. Zero is rejected.
+	Deadline int64 `json:"deadline"`
+
+	// Signature The owner's EIP-712 signature over the capability's pinned struct.
+	Signature OperationSignature `json:"signature"`
+
+	// WalletOperationId The authorization's own identifier in the wallet's admin-authorization namespace, separate from the executed-operation namespace. Must differ from the enclosing operation's.
+	WalletOperationId WalletOperationId `json:"wallet_operation_id"`
+}
+
+// AdminTransactionRequest Self-call transaction carried by an administrative operation.
+type AdminTransactionRequest struct {
+	// Data Even-length hex-encoded calldata bytes. The 0x prefix is optional; both 0xdeadbeef and deadbeef are accepted. Org-scoped aggregate byte limits are enforced at runtime.
+	Data HexCalldata `json:"data"`
+
+	// To Must be the wallet's own address.
+	To EthereumAddress `json:"to"`
+
+	// Value Base-10 decimal string.
+	Value DecimalString `json:"value"`
+}
 
 // ApplicationError Standard error response body.
 type ApplicationError struct {
@@ -623,6 +761,37 @@ type CreateWallet struct {
 
 	// WalletType Type of wallet
 	WalletType WalletType `json:"wallet_type"`
+}
+
+// CreateWalletAdminOperation Request body for submitting a signed administrative wallet operation.
+type CreateWalletAdminOperation struct {
+	// Arguments Values keyed by parameter name, canonically encoded: integers as decimal strings, addresses lowercase hex, absent distinguished from null.
+	Arguments map[string]interface{} `json:"arguments"`
+
+	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
+	Authorization AdminAuthorization `json:"authorization"`
+
+	// Capability A capability the wallet's implementation version publishes. An unpublished name is rejected.
+	Capability string `json:"capability"`
+
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. `transactions` must hold exactly one
+	// transaction.
+	Operation SignedAdminOperation `json:"operation"`
+}
+
+// CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
+type CreateWalletUpgrade struct {
+	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
+	Authorization AdminAuthorization `json:"authorization"`
+
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. `transactions` must hold exactly one
+	// transaction.
+	Operation SignedAdminOperation `json:"operation"`
+
+	// TargetVersion A label the wallet type's catalog publishes.
+	TargetVersion string `json:"target_version"`
 }
 
 // CreateWatcher Request body for creating a new watcher (service-based or ABI-based).
@@ -1163,6 +1332,23 @@ type RSAPublicKey struct {
 // RSASignersList DEPRECATED - use WalletConfiguration instead. List of allowed RSA public signing keys
 type RSASignersList = []RSAPublicKey
 
+// SignedAdminOperation The signed operation enclosing an administrative action. Its chain and
+// wallet address come from the path. `transactions` must hold exactly one
+// transaction.
+type SignedAdminOperation struct {
+	// Deadline Unix timestamp deadline for the operation. Zero is rejected.
+	Deadline int64 `json:"deadline"`
+
+	// Signature The owner's EIP-712 signature over the operation. Required; administrative operations have no draft form.
+	Signature OperationSignature `json:"signature"`
+
+	// Transactions Exactly one transaction, targeted at the wallet itself.
+	Transactions []AdminTransactionRequest `json:"transactions"`
+
+	// WalletOperationId Base-10 non-negative integer within uint256 range. Leading zeros are accepted on input but normalized at runtime.
+	WalletOperationId WalletOperationId `json:"wallet_operation_id"`
+}
+
 // Subject Subject used to describe who initiated, signed, or cancelled an operation. `subject_name` is informational; `subject_id` remains the stable identifier for filtering and equality.
 type Subject struct {
 	// SubjectId Stable subject identifier used for filtering and equality.
@@ -1240,9 +1426,12 @@ type UpdateWallet struct {
 	// Name New name for the wallet
 	Name *string `json:"name,omitempty"`
 
-	// Status Status of a wallet entity
-	Status *WalletStatus `json:"status,omitempty"`
+	// Status Send `archived` to archive the wallet.
+	Status *UpdateWalletStatus `json:"status,omitempty"`
 }
+
+// UpdateWalletStatus Send `archived` to archive the wallet.
+type UpdateWalletStatus string
 
 // UpdateWatcher Request body for updating a watcher.
 type UpdateWatcher struct {
@@ -1276,8 +1465,17 @@ type Wallet struct {
 	// CreatedBy Actor that created the resource. Null when there is no attributable subject (e.g. background job).
 	CreatedBy *Actor `json:"created_by,omitempty"`
 
+	// DefaultVersion The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
+	DefaultVersion *string `json:"default_version,omitempty"`
+
 	// Description Description of the wallet
 	Description *string `json:"description,omitempty"`
+
+	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
+	ImplementationVersion *string `json:"implementation_version,omitempty"`
+
+	// IsUpgradeable Whether the wallet can be upgraded through CREC.
+	IsUpgradeable *bool `json:"is_upgradeable,omitempty"`
 
 	// Name Name of the wallet
 	Name string `json:"name"`
@@ -1302,6 +1500,62 @@ type Wallet struct {
 
 	// WalletType Type of wallet
 	WalletType WalletType `json:"wallet_type"`
+}
+
+// WalletActionOutcome Outcome of a wallet upgrade or administrative operation.
+type WalletActionOutcome string
+
+// WalletAdminOperation A signature-authorized administrative wallet operation.
+type WalletAdminOperation struct {
+	// AdminOperationId Unique identifier for the administrative operation
+	AdminOperationId openapi_types.UUID `json:"admin_operation_id"`
+
+	// Arguments As submitted, canonically encoded
+	Arguments map[string]interface{} `json:"arguments"`
+
+	// AuthorizedKey 42-character hex Ethereum address
+	AuthorizedKey EthereumAddress `json:"authorized_key"`
+
+	// Capability The capability the operation exercises
+	Capability string `json:"capability"`
+
+	// CreatedAt Unix timestamp in seconds
+	CreatedAt Timestamp `json:"created_at"`
+
+	// FailureReason The onchain revert reason, verbatim.
+	FailureReason *string `json:"failure_reason,omitempty"`
+
+	// Outcome Outcome of a wallet upgrade or administrative operation.
+	Outcome WalletActionOutcome `json:"outcome"`
+
+	// RequestedBy Subject used to describe who initiated, signed, or cancelled an operation. `subject_name` is informational; `subject_id` remains the stable identifier for filtering and equality.
+	RequestedBy Subject `json:"requested_by"`
+
+	// UpdatedAt Unix timestamp in seconds
+	UpdatedAt Timestamp `json:"updated_at"`
+
+	// WalletId Unique identifier for the wallet
+	WalletId openapi_types.UUID `json:"wallet_id"`
+}
+
+// WalletAdminOperationList Paginated list of administrative wallet operations.
+type WalletAdminOperationList struct {
+	Data []WalletAdminOperation `json:"data"`
+
+	// HasMore True if there are more administrative operations to fetch
+	HasMore bool `json:"has_more"`
+}
+
+// WalletCapabilityDescriptor A non-upgrade administrative capability a wallet type implementation version publishes.
+type WalletCapabilityDescriptor struct {
+	// AbiFragment Full ABI function object with parameter names and types. The packed result includes the 4-byte selector.
+	AbiFragment map[string]interface{} `json:"abi_fragment"`
+
+	// Eip712Type The pinned EIP-712 type string for this capability's signed struct.
+	Eip712Type string `json:"eip712_type"`
+
+	// Name The capability name an administrative operation submission names.
+	Name string `json:"name"`
 }
 
 // WalletConfiguration Type-specific wallet configuration. The structure depends on the accompanying wallet_type and is validated by the server at wallet-creation time, not by this schema - this allows wallet types unknown to this spec (e.g. third-party types registered directly in the courier) to carry their own configuration shape.
@@ -1329,6 +1583,9 @@ type WalletStatusPayload struct {
 	// ChainSelector Chain selector identifier for the blockchain network
 	ChainSelector string `json:"chain_selector"`
 
+	// ImplementationVersion Implementation version recorded for the wallet after the status change. An upgrade's outcome arrives on this field.
+	ImplementationVersion *string `json:"implementation_version,omitempty"`
+
 	// Status Status of a wallet entity
 	Status WalletStatus `json:"status"`
 
@@ -1344,6 +1601,106 @@ type WalletStatusPayload struct {
 
 // WalletType Type of wallet
 type WalletType string
+
+// WalletTypeVersion A published implementation version of a wallet type.
+type WalletTypeVersion struct {
+	// Capabilities The administrative capabilities this version publishes, other than upgrade. May be empty.
+	Capabilities []WalletCapabilityDescriptor `json:"capabilities"`
+
+	// Changelog Release notes for the version.
+	Changelog *string `json:"changelog,omitempty"`
+
+	// CreatedAt Unix timestamp in seconds
+	CreatedAt Timestamp `json:"created_at"`
+
+	// Deployments Per-network implementation addresses. Filtered to chain_selector when the query parameter is present.
+	Deployments []WalletTypeVersionDeployment `json:"deployments"`
+
+	// ImplementationVersion Operator-assigned label, unique per wallet type. Opaque, never ordered or parsed.
+	ImplementationVersion string `json:"implementation_version"`
+
+	// IsUpgradeable Whether wallets on this version can be upgraded through CREC.
+	IsUpgradeable bool `json:"is_upgradeable"`
+
+	// Status Support state of a wallet type implementation version. A deprecated version is not a supported upgrade target.
+	Status WalletTypeVersionStatus `json:"status"`
+
+	// WalletType Type of wallet
+	WalletType WalletType `json:"wallet_type"`
+}
+
+// WalletTypeVersionDeployment One network's implementation address for a wallet type version.
+type WalletTypeVersionDeployment struct {
+	// ChainSelector Chain selector identifier for the blockchain network
+	ChainSelector ChainSelector `json:"chain_selector"`
+
+	// ImplementationAddress Implementation address for the version on the network. Lowercase hex.
+	ImplementationAddress EthereumAddress `json:"implementation_address"`
+
+	// IsDefault Whether new wallets of this type on the network deploy at this version. At most one per network and wallet type.
+	IsDefault bool `json:"is_default"`
+}
+
+// WalletTypeVersionList Every published implementation version for a wallet type that matches the filters. The list is complete and not paginated.
+type WalletTypeVersionList struct {
+	Data []WalletTypeVersion `json:"data"`
+}
+
+// WalletTypeVersionStatus Support state of a wallet type implementation version. A deprecated version is not a supported upgrade target.
+type WalletTypeVersionStatus string
+
+// WalletUpgrade A wallet implementation version change. `operation` is the operation that relays the upgrade onchain, returned on the single-upgrade read; absent on corrections and in listings.
+type WalletUpgrade struct {
+	// AuthorizedKey The owner key that signed. Null on a correction.
+	AuthorizedKey *EthereumAddress `json:"authorized_key,omitempty"`
+
+	// CreatedAt Unix timestamp in seconds
+	CreatedAt Timestamp `json:"created_at"`
+
+	// FailureReason The onchain revert reason, verbatim.
+	FailureReason *string `json:"failure_reason,omitempty"`
+
+	// FromVersion The version recorded when the event began. Null where none was recorded.
+	FromVersion *string `json:"from_version,omitempty"`
+
+	// ImplementationAddress The implementation address the authorization commits to. Null on a correction.
+	ImplementationAddress *EthereumAddress `json:"implementation_address,omitempty"`
+
+	// Operation A signed operation resource.
+	Operation *Operation `json:"operation,omitempty"`
+
+	// Outcome Outcome of a wallet upgrade or administrative operation.
+	Outcome WalletActionOutcome `json:"outcome"`
+
+	// RequestedBy Subject used to describe who initiated, signed, or cancelled an operation. `subject_name` is informational; `subject_id` remains the stable identifier for filtering and equality.
+	RequestedBy Subject `json:"requested_by"`
+
+	// Source Writer of a wallet's recorded implementation version.
+	Source WalletVersionChangeSource `json:"source"`
+
+	// ToVersion The version the wallet is recorded on after the event.
+	ToVersion string `json:"to_version"`
+
+	// UpdatedAt Unix timestamp in seconds
+	UpdatedAt Timestamp `json:"updated_at"`
+
+	// UpgradeId Unique identifier for the upgrade
+	UpgradeId openapi_types.UUID `json:"upgrade_id"`
+
+	// WalletId Unique identifier for the wallet
+	WalletId openapi_types.UUID `json:"wallet_id"`
+}
+
+// WalletUpgradeList Paginated list of wallet implementation version changes.
+type WalletUpgradeList struct {
+	Data []WalletUpgrade `json:"data"`
+
+	// HasMore True if there are more upgrades to fetch
+	HasMore bool `json:"has_more"`
+}
+
+// WalletVersionChangeSource Writer of a wallet's recorded implementation version.
+type WalletVersionChangeSource string
 
 // Watcher A watcher resource.
 type Watcher struct {
@@ -1680,6 +2037,15 @@ type ListWatchersParams struct {
 	EventName *string `form:"event_name,omitempty" json:"event_name,omitempty"`
 }
 
+// ListWalletTypeVersionsParams defines parameters for ListWalletTypeVersions.
+type ListWalletTypeVersionsParams struct {
+	// ChainSelector Filter deployments to a chain selector. Versions with no deployment on that chain are still returned.
+	ChainSelector *ChainSelector `form:"chain_selector,omitempty" json:"chain_selector,omitempty"`
+
+	// Status Filter versions by support state.
+	Status *WalletTypeVersionStatus `form:"status,omitempty" json:"status,omitempty"`
+}
+
 // ListWalletsParams defines parameters for ListWallets.
 type ListWalletsParams struct {
 	// Name Filter wallets by name (case-insensitive partial match)
@@ -1700,6 +2066,9 @@ type ListWalletsParams struct {
 	// Status Filter wallets by status. Multiple values allowed. Archived wallets are excluded by default when no status filter is specified.
 	Status *[]WalletStatus `form:"status,omitempty" json:"status,omitempty"`
 
+	// ImplementationVersion Filter wallets by recorded implementation version
+	ImplementationVersion *string `form:"implementation_version,omitempty" json:"implementation_version,omitempty"`
+
 	// ChainEnvironment Filter wallets by chain environment (mainnet or testnet). If omitted, returns all chain environments.
 	ChainEnvironment *ChainEnvironment `form:"chain_environment,omitempty" json:"chain_environment,omitempty"`
 
@@ -1708,6 +2077,30 @@ type ListWalletsParams struct {
 
 	// Offset Number of wallets to skip for pagination
 	Offset *int64 `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListWalletAdminOperationsParams defines parameters for ListWalletAdminOperations.
+type ListWalletAdminOperationsParams struct {
+	// Limit Maximum number of administrative operations to return
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Number of administrative operations to skip for pagination
+	Offset *int64 `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListWalletUpgradesParams defines parameters for ListWalletUpgrades.
+type ListWalletUpgradesParams struct {
+	// Limit Maximum number of upgrades to return
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Number of upgrades to skip for pagination
+	Offset *int64 `form:"offset,omitempty" json:"offset,omitempty"`
+
+	// Source Filter upgrades by source
+	Source *WalletVersionChangeSource `form:"source,omitempty" json:"source,omitempty"`
+
+	// Outcome Filter upgrades by outcome
+	Outcome *WalletActionOutcome `form:"outcome,omitempty" json:"outcome,omitempty"`
 }
 
 // CreateChannelJSONRequestBody defines body for CreateChannel for application/json ContentType.
@@ -1736,6 +2129,12 @@ type CreateWalletJSONRequestBody = CreateWallet
 
 // UpdateWalletJSONRequestBody defines body for UpdateWallet for application/json ContentType.
 type UpdateWalletJSONRequestBody = UpdateWallet
+
+// CreateWalletAdminOperationJSONRequestBody defines body for CreateWalletAdminOperation for application/json ContentType.
+type CreateWalletAdminOperationJSONRequestBody = CreateWalletAdminOperation
+
+// CreateWalletUpgradeJSONRequestBody defines body for CreateWalletUpgrade for application/json ContentType.
+type CreateWalletUpgradeJSONRequestBody = CreateWalletUpgrade
 
 // Getter for additional properties for GenericProofObject. Returns the specified
 // element and whether it was found
@@ -2339,6 +2738,12 @@ type ServerInterface interface {
 	// Retrieves available networks.
 	// (GET /networks)
 	ListNetworks(w http.ResponseWriter, r *http.Request)
+	// Retrieves published implementation versions for a wallet type.
+	// (GET /wallet-types/{wallet_type}/versions)
+	ListWalletTypeVersions(w http.ResponseWriter, r *http.Request, walletType WalletType, params ListWalletTypeVersionsParams)
+	// Retrieves one published implementation version for a wallet type.
+	// (GET /wallet-types/{wallet_type}/versions/{implementation_version})
+	GetWalletTypeVersion(w http.ResponseWriter, r *http.Request, walletType WalletType, implementationVersion string)
 	// Retrieves wallets for the organization.
 	// (GET /wallets)
 	ListWallets(w http.ResponseWriter, r *http.Request, params ListWalletsParams)
@@ -2351,6 +2756,24 @@ type ServerInterface interface {
 	// Updates a wallet name.
 	// (PATCH /wallets/{wallet_id})
 	UpdateWallet(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
+	// Retrieves administrative operations for a wallet.
+	// (GET /wallets/{wallet_id}/admin-operations)
+	ListWalletAdminOperations(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, params ListWalletAdminOperationsParams)
+	// Submits a signed administrative wallet operation.
+	// (POST /wallets/{wallet_id}/admin-operations)
+	CreateWalletAdminOperation(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
+	// Retrieves one administrative wallet operation.
+	// (GET /wallets/{wallet_id}/admin-operations/{admin_operation_id})
+	GetWalletAdminOperation(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, adminOperationId openapi_types.UUID)
+	// Retrieves the implementation version history for a wallet.
+	// (GET /wallets/{wallet_id}/upgrades)
+	ListWalletUpgrades(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, params ListWalletUpgradesParams)
+	// Submits a client-signed wallet upgrade.
+	// (POST /wallets/{wallet_id}/upgrades)
+	CreateWalletUpgrade(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
+	// Retrieves one wallet upgrade.
+	// (GET /wallets/{wallet_id}/upgrades/{upgrade_id})
+	GetWalletUpgrade(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, upgradeId openapi_types.UUID)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -3705,6 +4128,108 @@ func (siw *ServerInterfaceWrapper) ListNetworks(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListWalletTypeVersions operation middleware
+func (siw *ServerInterfaceWrapper) ListWalletTypeVersions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_type" -------------
+	var walletType WalletType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_type", r.PathValue("wallet_type"), &walletType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_type", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWalletTypeVersionsParams
+
+	// ------------- Optional query parameter "chain_selector" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "chain_selector", r.URL.Query(), &params.ChainSelector, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "chain_selector"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "chain_selector", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWalletTypeVersions(w, r, walletType, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWalletTypeVersion operation middleware
+func (siw *ServerInterfaceWrapper) GetWalletTypeVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_type" -------------
+	var walletType WalletType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_type", r.PathValue("wallet_type"), &walletType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "implementation_version" -------------
+	var implementationVersion string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "implementation_version", r.PathValue("implementation_version"), &implementationVersion, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "implementation_version", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWalletTypeVersion(w, r, walletType, implementationVersion)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListWallets operation middleware
 func (siw *ServerInterfaceWrapper) ListWallets(w http.ResponseWriter, r *http.Request) {
 
@@ -3794,6 +4319,19 @@ func (siw *ServerInterfaceWrapper) ListWallets(w http.ResponseWriter, r *http.Re
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "implementation_version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "implementation_version", r.URL.Query(), &params.ImplementationVersion, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "implementation_version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "implementation_version", Err: err})
 		}
 		return
 	}
@@ -3923,6 +4461,300 @@ func (siw *ServerInterfaceWrapper) UpdateWallet(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateWallet(w, r, walletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWalletAdminOperations operation middleware
+func (siw *ServerInterfaceWrapper) ListWalletAdminOperations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWalletAdminOperationsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWalletAdminOperations(w, r, walletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWalletAdminOperation operation middleware
+func (siw *ServerInterfaceWrapper) CreateWalletAdminOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWalletAdminOperation(w, r, walletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWalletAdminOperation operation middleware
+func (siw *ServerInterfaceWrapper) GetWalletAdminOperation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "admin_operation_id" -------------
+	var adminOperationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "admin_operation_id", r.PathValue("admin_operation_id"), &adminOperationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "admin_operation_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWalletAdminOperation(w, r, walletId, adminOperationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWalletUpgrades operation middleware
+func (siw *ServerInterfaceWrapper) ListWalletUpgrades(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWalletUpgradesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "source" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "source", r.URL.Query(), &params.Source, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "source"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "outcome" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "outcome", r.URL.Query(), &params.Outcome, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "outcome"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "outcome", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWalletUpgrades(w, r, walletId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWalletUpgrade operation middleware
+func (siw *ServerInterfaceWrapper) CreateWalletUpgrade(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWalletUpgrade(w, r, walletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWalletUpgrade operation middleware
+func (siw *ServerInterfaceWrapper) GetWalletUpgrade(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "upgrade_id" -------------
+	var upgradeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "upgrade_id", r.PathValue("upgrade_id"), &upgradeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "upgrade_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWalletUpgrade(w, r, walletId, upgradeId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4072,10 +4904,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/channels/{channel_id}/watchers/{watcher_id}", wrapper.UpdateWatcher)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health-check", wrapper.GetHealthCheck)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/networks", wrapper.ListNetworks)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallet-types/{wallet_type}/versions", wrapper.ListWalletTypeVersions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallet-types/{wallet_type}/versions/{implementation_version}", wrapper.GetWalletTypeVersion)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets", wrapper.ListWallets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets", wrapper.CreateWallet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}", wrapper.GetWallet)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/wallets/{wallet_id}", wrapper.UpdateWallet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations", wrapper.ListWalletAdminOperations)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations", wrapper.CreateWalletAdminOperation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations/{admin_operation_id}", wrapper.GetWalletAdminOperation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades", wrapper.ListWalletUpgrades)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades", wrapper.CreateWalletUpgrade)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades/{upgrade_id}", wrapper.GetWalletUpgrade)
 
 	return m
 }
