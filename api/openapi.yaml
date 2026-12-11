@@ -380,14 +380,8 @@ paths:
       tags:
         - Wallets
       operationId: updateWallet
-      x-permissions: [crec:wallet:write, crec:wallet:archive:write, crec:wallet:management:write]
-      summary: Updates, archives or upgrades a wallet.
-      description: |
-        Send `name` or `description` to edit the wallet, or `status: archived` to
-        archive it. Send `status: upgrading` with a signed upgrade to move the
-        wallet to a new implementation version: the wallet stays `upgrading`
-        until the upgrade is confirmed onchain or expires, and the response
-        carries the `upgrade_id` to follow it.
+      x-permissions: [crec:wallet:write, crec:wallet:archive:write]
+      summary: Updates a wallet name.
       parameters:
         - in: path
           name: wallet_id
@@ -397,28 +391,13 @@ paths:
             type: string
             format: uuid
       requestBody:
-        description: Wallet update or upgrade parameters.
+        description: Wallet update parameters.
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PatchWallet"
-            examples:
-              update:
-                value: {name: "updated-wallet"}
-              upgrade:
-                value:
-                  status: "upgrading"
-                  target_version: "2025.06.0"
-                  authorization:
-                    wallet_operation_id: "43"
-                    deadline: 1735689600
-                    signature: "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
-                  operation:
-                    wallet_operation_id: "42"
-                    deadline: 1735689600
-                    transactions: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
-                    signature: "0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+              $ref: "#/components/schemas/UpdateWallet"
+            example: {name: "updated-wallet"}
       responses:
         "401":
           $ref: "#/components/responses/OrganizationNotFound"
@@ -431,18 +410,98 @@ paths:
               schema:
                 $ref: "#/components/schemas/Wallet"
               example: {wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6", name: "updated-wallet", address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", chain_selector: "16015286601757825753", wallet_type: "ecdsa", wallet_owner_address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", status: "deployed", allowed_rsa_signers: [], allowed_ecdsa_signers: [], configuration: {allowed_signers: []}}
-        "202":
-          description: Upgrade accepted. The wallet is `upgrading` until the upgrade resolves.
-          headers:
-            Location:
-              description: The upgrade to follow, `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
-              schema:
-                type: string
+        "400":
+          description: Invalid request data
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/WalletUpgradeAccepted"
-              example: {upgrade_id: "b3d1c2a4-5e6f-4a7b-8c9d-0e1f2a3b4c5d", wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6", name: "my-wallet", address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", chain_selector: "16015286601757825753", wallet_type: "ecdsa", wallet_owner_address: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", status: "upgrading", allowed_rsa_signers: [], allowed_ecdsa_signers: [], configuration: {allowed_signers: []}}
+                $ref: "#/components/schemas/ApplicationError"
+              example: {type: "VALIDATION_ERROR", message: "Invalid request data."}
+        "404":
+          description: Wallet not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationError"
+              example: {type: "NOT_FOUND", message: "The requested resource was not found."}
+        "409":
+          description: Wallet is already archived, or was modified concurrently by another request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationError"
+              example: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: wallet already in archived state"}
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationError"
+              example: {type: "INTERNAL_ERROR", message: "An internal error occurred."}
+
+  /wallets/{wallet_id}/upgrades:
+    post:
+      tags:
+        - Wallet Upgrades
+      operationId: createWalletUpgrade
+      x-permissions: [crec:wallet:management:write]
+      summary: Submits a client-signed wallet upgrade.
+      description: |
+        Submits a client-signed upgrade of the wallet to `target_version`.
+        Rejects an operation that does not carry exactly one transaction
+        targeting the wallet with a non-zero deadline, and calldata whose
+        implementation address differs from the catalog's address for the
+        target version on the wallet's network. On acceptance the wallet moves
+        to `upgrading` until the upgrade is confirmed onchain or expires.
+      parameters:
+        - in: path
+          name: wallet_id
+          required: true
+          description: Unique wallet identifier.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Wallet upgrade submission.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWalletUpgrade"
+            example:
+              target_version: "2025.06.0"
+              authorization:
+                wallet_operation_id: "43"
+                deadline: 1735689600
+                signature: "0x1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+              operation:
+                wallet_operation_id: "42"
+                deadline: 1735689600
+                transactions: [{to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e", value: "0", data: "0x"}]
+                signature: "0x2222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+      responses:
+        "401":
+          $ref: "#/components/responses/OrganizationNotFound"
+        "403":
+          $ref: "#/components/responses/PermissionDenied"
+        "202":
+          description: Upgrade submission accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletUpgrade"
+              example:
+                upgrade_id: "b3d1c2a4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+                wallet_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                from_version: "2025.03.0"
+                to_version: "2025.06.0"
+                implementation_address: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
+                source: "crec_upgrade"
+                outcome: "pending"
+                requested_by: {subject_type: "api_key", subject_id: "key-123", subject_name: "my-key"}
+                authorized_key: "0x742d35cc6634c0532925a3b844bc454e4438f44e"
+                created_at: 1715698800
+                updated_at: 1715698800
         "400":
           description: Invalid request data
           content:
@@ -450,8 +509,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
               examples:
-                invalid:
-                  value: {type: "VALIDATION_ERROR", message: "Invalid request data."}
                 typeMismatch:
                   value: {type: "VALIDATION_ERROR", code: "WALLET_UPGRADE_TYPE_MISMATCH", message: "validation error: target version belongs to a different wallet type or family"}
                 payloadMismatch:
@@ -470,26 +527,26 @@ paths:
                 versionNotFound:
                   value: {type: "NOT_FOUND", code: "WALLET_TYPE_VERSION_NOT_FOUND", message: "no version 2025.09.0 published for wallet type ecdsa"}
         "409":
-          description: The change is not allowed in the wallet's current state, or the wallet was modified concurrently by another request.
+          description: Upgrade not accepted in the wallet's current state
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
               examples:
-                walletArchived:
-                  value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: wallet already in archived state"}
-                walletNotReady:
-                  value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be upgraded yet"}
-                walletNotUpgradeable:
-                  value: {type: "CONFLICT", code: "WALLET_NOT_UPGRADEABLE", message: "conflict error: the wallet's recorded version is not upgradeable through CREC"}
-                upgradeInProgress:
-                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
-                targetAlreadyRecorded:
-                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_TARGET_ALREADY_RECORDED", message: "conflict error: wallet is already recorded on version 2025.06.0"}
                 versionNotDeployed:
                   value: {type: "CONFLICT", code: "WALLET_TYPE_VERSION_NOT_DEPLOYED", message: "conflict error: version 2025.06.0 is not deployed on the wallet's network"}
                 versionDeprecated:
                   value: {type: "CONFLICT", code: "WALLET_TYPE_VERSION_DEPRECATED", message: "conflict error: version 2025.03.0 is deprecated and not supported as a target"}
+                targetAlreadyRecorded:
+                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_TARGET_ALREADY_RECORDED", message: "conflict error: wallet is already recorded on version 2025.06.0"}
+                upgradeInProgress:
+                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
+                walletNotUpgradeable:
+                  value: {type: "CONFLICT", code: "WALLET_NOT_UPGRADEABLE", message: "conflict error: the wallet's recorded version is not upgradeable through CREC"}
+                walletArchived:
+                  value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: cannot upgrade an archived wallet"}
+                walletNotReady:
+                  value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be upgraded yet"}
                 deploymentArchived:
                   value: {type: "CONFLICT", code: "RESOURCE_VERSION_CONFLICT", message: "conflict error: wallet type version deployment 3fa85f64-5717-4562-b3fc-2c963f66afa6 was archived by another request"}
         "500":
@@ -499,8 +556,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApplicationError"
               example: {type: "INTERNAL_ERROR", message: "An internal error occurred."}
-
-  /wallets/{wallet_id}/upgrades:
     get:
       tags:
         - Wallet Upgrades
@@ -2684,24 +2739,7 @@ components:
             - archived
           x-enum-varnames:
             - UpdateWalletStatusArchived
-    PatchWallet:
-      oneOf:
-        - $ref: "#/components/schemas/UpdateWallet"
-        - $ref: "#/components/schemas/UpgradeWallet"
-      description: PATCH body for editing, archiving or upgrading a wallet.
-    WalletUpgradeAccepted:
-      description: The wallet after an accepted upgrade, with the upgrade to follow.
-      allOf:
-        - $ref: "#/components/schemas/Wallet"
-        - type: object
-          properties:
-            upgrade_id:
-              type: string
-              format: uuid
-              description: Identifier of the upgrade, readable at `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
-              example: "b3d1c2a4-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
-          required:
-            - upgrade_id
+          example: "archived"
     UpdateWatcher:
       description: Request body for updating a watcher.
       type: object
@@ -3012,18 +3050,11 @@ components:
         - to
         - value
         - data
-    UpgradeWallet:
+    CreateWalletUpgrade:
       type: object
       additionalProperties: false
-      description: Request body for upgrading a wallet with a client-signed upgrade. operation.deadline must equal authorization.deadline.
+      description: Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
       properties:
-        status:
-          type: string
-          description: Must be `upgrading`.
-          enum:
-            - upgrading
-          x-enum-varnames:
-            - UpgradeWalletStatusUpgrading
         target_version:
           type: string
           description: A label the wallet type's catalog publishes.
@@ -3033,7 +3064,6 @@ components:
         operation:
           $ref: "#/components/schemas/SignedAdminOperation"
       required:
-        - status
         - target_version
         - authorization
         - operation

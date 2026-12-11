@@ -428,21 +428,6 @@ func (e UpdateWalletStatus) Valid() bool {
 	}
 }
 
-// Defines values for UpgradeWalletStatus.
-const (
-	UpgradeWalletStatusUpgrading UpgradeWalletStatus = "upgrading"
-)
-
-// Valid indicates whether the value is a known member of the UpgradeWalletStatus enum.
-func (e UpgradeWalletStatus) Valid() bool {
-	switch e {
-	case UpgradeWalletStatusUpgrading:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for WalletActionOutcome.
 const (
 	WalletActionOutcomeExpired   WalletActionOutcome = "expired"
@@ -793,6 +778,20 @@ type CreateWalletAdminOperation struct {
 	// wallet address come from the path. `transactions` must hold exactly one
 	// transaction.
 	Operation SignedAdminOperation `json:"operation"`
+}
+
+// CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
+type CreateWalletUpgrade struct {
+	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
+	Authorization AdminAuthorization `json:"authorization"`
+
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. `transactions` must hold exactly one
+	// transaction.
+	Operation SignedAdminOperation `json:"operation"`
+
+	// TargetVersion A label the wallet type's catalog publishes.
+	TargetVersion string `json:"target_version"`
 }
 
 // CreateWatcher Request body for creating a new watcher (service-based or ABI-based).
@@ -1194,11 +1193,6 @@ type PatchOperation struct {
 	union json.RawMessage
 }
 
-// PatchWallet PATCH body for editing, archiving or upgrading a wallet.
-type PatchWallet struct {
-	union json.RawMessage
-}
-
 // Query Chain query resource loaded from chain_queries.
 type Query struct {
 	// AcceptedAt Unix timestamp in seconds
@@ -1448,26 +1442,6 @@ type UpdateWatcher struct {
 	Status *WatcherStatus `json:"status,omitempty"`
 }
 
-// UpgradeWallet Request body for upgrading a wallet with a client-signed upgrade. operation.deadline must equal authorization.deadline.
-type UpgradeWallet struct {
-	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
-	Authorization AdminAuthorization `json:"authorization"`
-
-	// Operation The signed operation enclosing an administrative action. Its chain and
-	// wallet address come from the path. `transactions` must hold exactly one
-	// transaction.
-	Operation SignedAdminOperation `json:"operation"`
-
-	// Status Must be `upgrading`.
-	Status UpgradeWalletStatus `json:"status"`
-
-	// TargetVersion A label the wallet type's catalog publishes.
-	TargetVersion string `json:"target_version"`
-}
-
-// UpgradeWalletStatus Must be `upgrading`.
-type UpgradeWalletStatus string
-
 // Wallet A wallet resource.
 type Wallet struct {
 	// Address 42-character hex Ethereum address
@@ -1715,69 +1689,6 @@ type WalletUpgrade struct {
 
 	// WalletId Unique identifier for the wallet
 	WalletId openapi_types.UUID `json:"wallet_id"`
-}
-
-// WalletUpgradeAccepted defines model for WalletUpgradeAccepted.
-type WalletUpgradeAccepted struct {
-	// Address 42-character hex Ethereum address
-	Address EthereumAddress `json:"address"`
-
-	// AllowedEcdsaSigners DEPRECATED - use WalletConfiguration instead. List of allowed ECDSA public signing keys (Ethereum addresses)
-	AllowedEcdsaSigners ECDSASignersList `json:"allowed_ecdsa_signers"`
-
-	// AllowedRsaSigners DEPRECATED - use WalletConfiguration instead. List of allowed RSA public signing keys
-	AllowedRsaSigners RSASignersList `json:"allowed_rsa_signers"`
-
-	// ChainSelector Chain selector identifier for the blockchain network
-	ChainSelector ChainSelector `json:"chain_selector"`
-
-	// Configuration Type-specific wallet configuration. The structure depends on the accompanying wallet_type and is validated by the server at wallet-creation time, not by this schema - this allows wallet types unknown to this spec (e.g. third-party types registered directly in the courier) to carry their own configuration shape.
-	Configuration WalletConfiguration `json:"configuration"`
-
-	// CreatedAt Unix timestamp in seconds
-	CreatedAt *Timestamp `json:"created_at,omitempty"`
-
-	// CreatedBy Actor that created the resource. Null when there is no attributable subject (e.g. background job).
-	CreatedBy *Actor `json:"created_by,omitempty"`
-
-	// DefaultVersion The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
-	DefaultVersion *string `json:"default_version,omitempty"`
-
-	// Description Description of the wallet
-	Description *string `json:"description,omitempty"`
-
-	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
-	ImplementationVersion *string `json:"implementation_version,omitempty"`
-
-	// IsUpgradeable Whether the wallet can be upgraded through CREC.
-	IsUpgradeable *bool `json:"is_upgradeable,omitempty"`
-
-	// Name Name of the wallet
-	Name string `json:"name"`
-
-	// Status Status of a wallet entity
-	Status WalletStatus `json:"status"`
-
-	// StatusChannelId Channel ID where wallet status events are published
-	StatusChannelId *openapi_types.UUID `json:"status_channel_id,omitempty"`
-
-	// UpdatedAt Unix timestamp in seconds
-	UpdatedAt *Timestamp `json:"updated_at,omitempty"`
-
-	// UpdatedBy Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject.
-	UpdatedBy *Actor `json:"updated_by,omitempty"`
-
-	// UpgradeId Identifier of the upgrade, readable at `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
-	UpgradeId openapi_types.UUID `json:"upgrade_id"`
-
-	// WalletId Unique identifier for the wallet
-	WalletId openapi_types.UUID `json:"wallet_id"`
-
-	// WalletOwnerAddress 42-character hex Ethereum address
-	WalletOwnerAddress EthereumAddress `json:"wallet_owner_address"`
-
-	// WalletType Type of wallet
-	WalletType WalletType `json:"wallet_type"`
 }
 
 // WalletUpgradeList Paginated list of wallet implementation version changes.
@@ -2217,10 +2128,13 @@ type UpdateWatcherJSONRequestBody = UpdateWatcher
 type CreateWalletJSONRequestBody = CreateWallet
 
 // UpdateWalletJSONRequestBody defines body for UpdateWallet for application/json ContentType.
-type UpdateWalletJSONRequestBody = PatchWallet
+type UpdateWalletJSONRequestBody = UpdateWallet
 
 // CreateWalletAdminOperationJSONRequestBody defines body for CreateWalletAdminOperation for application/json ContentType.
 type CreateWalletAdminOperationJSONRequestBody = CreateWalletAdminOperation
+
+// CreateWalletUpgradeJSONRequestBody defines body for CreateWalletUpgrade for application/json ContentType.
+type CreateWalletUpgradeJSONRequestBody = CreateWalletUpgrade
 
 // Getter for additional properties for GenericProofObject. Returns the specified
 // element and whether it was found
@@ -2643,68 +2557,6 @@ func (t *PatchOperation) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsUpdateWallet returns the union data inside the PatchWallet as a UpdateWallet
-func (t PatchWallet) AsUpdateWallet() (UpdateWallet, error) {
-	var body UpdateWallet
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromUpdateWallet overwrites any union data inside the PatchWallet as the provided UpdateWallet
-func (t *PatchWallet) FromUpdateWallet(v UpdateWallet) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeUpdateWallet performs a merge with any union data inside the PatchWallet, using the provided UpdateWallet
-func (t *PatchWallet) MergeUpdateWallet(v UpdateWallet) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsUpgradeWallet returns the union data inside the PatchWallet as a UpgradeWallet
-func (t PatchWallet) AsUpgradeWallet() (UpgradeWallet, error) {
-	var body UpgradeWallet
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromUpgradeWallet overwrites any union data inside the PatchWallet as the provided UpgradeWallet
-func (t *PatchWallet) FromUpgradeWallet(v UpgradeWallet) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeUpgradeWallet performs a merge with any union data inside the PatchWallet, using the provided UpgradeWallet
-func (t *PatchWallet) MergeUpgradeWallet(v UpgradeWallet) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t PatchWallet) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *PatchWallet) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsLatestBlockSelection returns the union data inside the QueryBlockSelection as a LatestBlockSelection
 func (t QueryBlockSelection) AsLatestBlockSelection() (LatestBlockSelection, error) {
 	var body LatestBlockSelection
@@ -2901,7 +2753,7 @@ type ServerInterface interface {
 	// Retrieves a specific wallet by ID.
 	// (GET /wallets/{wallet_id})
 	GetWallet(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
-	// Updates, archives or upgrades a wallet.
+	// Updates a wallet name.
 	// (PATCH /wallets/{wallet_id})
 	UpdateWallet(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
 	// Retrieves administrative operations for a wallet.
@@ -2916,6 +2768,9 @@ type ServerInterface interface {
 	// Retrieves the implementation version history for a wallet.
 	// (GET /wallets/{wallet_id}/upgrades)
 	ListWalletUpgrades(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, params ListWalletUpgradesParams)
+	// Submits a client-signed wallet upgrade.
+	// (POST /wallets/{wallet_id}/upgrades)
+	CreateWalletUpgrade(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID)
 	// Retrieves one wallet upgrade.
 	// (GET /wallets/{wallet_id}/upgrades/{upgrade_id})
 	GetWalletUpgrade(w http.ResponseWriter, r *http.Request, walletId openapi_types.UUID, upgradeId openapi_types.UUID)
@@ -4836,6 +4691,38 @@ func (siw *ServerInterfaceWrapper) ListWalletUpgrades(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// CreateWalletUpgrade operation middleware
+func (siw *ServerInterfaceWrapper) CreateWalletUpgrade(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "wallet_id" -------------
+	var walletId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "wallet_id", r.PathValue("wallet_id"), &walletId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "wallet_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, ApiKeyAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWalletUpgrade(w, r, walletId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetWalletUpgrade operation middleware
 func (siw *ServerInterfaceWrapper) GetWalletUpgrade(w http.ResponseWriter, r *http.Request) {
 
@@ -5027,6 +4914,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations", wrapper.CreateWalletAdminOperation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/admin-operations/{admin_operation_id}", wrapper.GetWalletAdminOperation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades", wrapper.ListWalletUpgrades)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades", wrapper.CreateWalletUpgrade)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/wallets/{wallet_id}/upgrades/{upgrade_id}", wrapper.GetWalletUpgrade)
 
 	return m

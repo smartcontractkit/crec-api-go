@@ -430,21 +430,6 @@ func (e UpdateWalletStatus) Valid() bool {
 	}
 }
 
-// Defines values for UpgradeWalletStatus.
-const (
-	UpgradeWalletStatusUpgrading UpgradeWalletStatus = "upgrading"
-)
-
-// Valid indicates whether the value is a known member of the UpgradeWalletStatus enum.
-func (e UpgradeWalletStatus) Valid() bool {
-	switch e {
-	case UpgradeWalletStatusUpgrading:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for WalletActionOutcome.
 const (
 	WalletActionOutcomeExpired   WalletActionOutcome = "expired"
@@ -795,6 +780,20 @@ type CreateWalletAdminOperation struct {
 	// wallet address come from the path. `transactions` must hold exactly one
 	// transaction.
 	Operation SignedAdminOperation `json:"operation"`
+}
+
+// CreateWalletUpgrade Request body for submitting a client-signed wallet upgrade. operation.deadline must equal authorization.deadline.
+type CreateWalletUpgrade struct {
+	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
+	Authorization AdminAuthorization `json:"authorization"`
+
+	// Operation The signed operation enclosing an administrative action. Its chain and
+	// wallet address come from the path. `transactions` must hold exactly one
+	// transaction.
+	Operation SignedAdminOperation `json:"operation"`
+
+	// TargetVersion A label the wallet type's catalog publishes.
+	TargetVersion string `json:"target_version"`
 }
 
 // CreateWatcher Request body for creating a new watcher (service-based or ABI-based).
@@ -1196,11 +1195,6 @@ type PatchOperation struct {
 	union json.RawMessage
 }
 
-// PatchWallet PATCH body for editing, archiving or upgrading a wallet.
-type PatchWallet struct {
-	union json.RawMessage
-}
-
 // Query Chain query resource loaded from chain_queries.
 type Query struct {
 	// AcceptedAt Unix timestamp in seconds
@@ -1450,26 +1444,6 @@ type UpdateWatcher struct {
 	Status *WatcherStatus `json:"status,omitempty"`
 }
 
-// UpgradeWallet Request body for upgrading a wallet with a client-signed upgrade. operation.deadline must equal authorization.deadline.
-type UpgradeWallet struct {
-	// Authorization Owner signature over an administrative capability's pinned EIP-712 struct.
-	Authorization AdminAuthorization `json:"authorization"`
-
-	// Operation The signed operation enclosing an administrative action. Its chain and
-	// wallet address come from the path. `transactions` must hold exactly one
-	// transaction.
-	Operation SignedAdminOperation `json:"operation"`
-
-	// Status Must be `upgrading`.
-	Status UpgradeWalletStatus `json:"status"`
-
-	// TargetVersion A label the wallet type's catalog publishes.
-	TargetVersion string `json:"target_version"`
-}
-
-// UpgradeWalletStatus Must be `upgrading`.
-type UpgradeWalletStatus string
-
 // Wallet A wallet resource.
 type Wallet struct {
 	// Address 42-character hex Ethereum address
@@ -1717,69 +1691,6 @@ type WalletUpgrade struct {
 
 	// WalletId Unique identifier for the wallet
 	WalletId openapi_types.UUID `json:"wallet_id"`
-}
-
-// WalletUpgradeAccepted defines model for WalletUpgradeAccepted.
-type WalletUpgradeAccepted struct {
-	// Address 42-character hex Ethereum address
-	Address EthereumAddress `json:"address"`
-
-	// AllowedEcdsaSigners DEPRECATED - use WalletConfiguration instead. List of allowed ECDSA public signing keys (Ethereum addresses)
-	AllowedEcdsaSigners ECDSASignersList `json:"allowed_ecdsa_signers"`
-
-	// AllowedRsaSigners DEPRECATED - use WalletConfiguration instead. List of allowed RSA public signing keys
-	AllowedRsaSigners RSASignersList `json:"allowed_rsa_signers"`
-
-	// ChainSelector Chain selector identifier for the blockchain network
-	ChainSelector ChainSelector `json:"chain_selector"`
-
-	// Configuration Type-specific wallet configuration. The structure depends on the accompanying wallet_type and is validated by the server at wallet-creation time, not by this schema - this allows wallet types unknown to this spec (e.g. third-party types registered directly in the courier) to carry their own configuration shape.
-	Configuration WalletConfiguration `json:"configuration"`
-
-	// CreatedAt Unix timestamp in seconds
-	CreatedAt *Timestamp `json:"created_at,omitempty"`
-
-	// CreatedBy Actor that created the resource. Null when there is no attributable subject (e.g. background job).
-	CreatedBy *Actor `json:"created_by,omitempty"`
-
-	// DefaultVersion The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
-	DefaultVersion *string `json:"default_version,omitempty"`
-
-	// Description Description of the wallet
-	Description *string `json:"description,omitempty"`
-
-	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
-	ImplementationVersion *string `json:"implementation_version,omitempty"`
-
-	// IsUpgradeable Whether the wallet can be upgraded through CREC.
-	IsUpgradeable *bool `json:"is_upgradeable,omitempty"`
-
-	// Name Name of the wallet
-	Name string `json:"name"`
-
-	// Status Status of a wallet entity
-	Status WalletStatus `json:"status"`
-
-	// StatusChannelId Channel ID where wallet status events are published
-	StatusChannelId *openapi_types.UUID `json:"status_channel_id,omitempty"`
-
-	// UpdatedAt Unix timestamp in seconds
-	UpdatedAt *Timestamp `json:"updated_at,omitempty"`
-
-	// UpdatedBy Actor that last updated the resource. Replaced on every actor-driven update; untouched by background updates. Null when there is no attributable subject.
-	UpdatedBy *Actor `json:"updated_by,omitempty"`
-
-	// UpgradeId Identifier of the upgrade, readable at `/wallets/{wallet_id}/upgrades/{upgrade_id}`.
-	UpgradeId openapi_types.UUID `json:"upgrade_id"`
-
-	// WalletId Unique identifier for the wallet
-	WalletId openapi_types.UUID `json:"wallet_id"`
-
-	// WalletOwnerAddress 42-character hex Ethereum address
-	WalletOwnerAddress EthereumAddress `json:"wallet_owner_address"`
-
-	// WalletType Type of wallet
-	WalletType WalletType `json:"wallet_type"`
 }
 
 // WalletUpgradeList Paginated list of wallet implementation version changes.
@@ -2219,10 +2130,13 @@ type UpdateWatcherJSONRequestBody = UpdateWatcher
 type CreateWalletJSONRequestBody = CreateWallet
 
 // UpdateWalletJSONRequestBody defines body for UpdateWallet for application/json ContentType.
-type UpdateWalletJSONRequestBody = PatchWallet
+type UpdateWalletJSONRequestBody = UpdateWallet
 
 // CreateWalletAdminOperationJSONRequestBody defines body for CreateWalletAdminOperation for application/json ContentType.
 type CreateWalletAdminOperationJSONRequestBody = CreateWalletAdminOperation
+
+// CreateWalletUpgradeJSONRequestBody defines body for CreateWalletUpgrade for application/json ContentType.
+type CreateWalletUpgradeJSONRequestBody = CreateWalletUpgrade
 
 // Getter for additional properties for GenericProofObject. Returns the specified
 // element and whether it was found
@@ -2645,68 +2559,6 @@ func (t *PatchOperation) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsUpdateWallet returns the union data inside the PatchWallet as a UpdateWallet
-func (t PatchWallet) AsUpdateWallet() (UpdateWallet, error) {
-	var body UpdateWallet
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromUpdateWallet overwrites any union data inside the PatchWallet as the provided UpdateWallet
-func (t *PatchWallet) FromUpdateWallet(v UpdateWallet) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeUpdateWallet performs a merge with any union data inside the PatchWallet, using the provided UpdateWallet
-func (t *PatchWallet) MergeUpdateWallet(v UpdateWallet) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsUpgradeWallet returns the union data inside the PatchWallet as a UpgradeWallet
-func (t PatchWallet) AsUpgradeWallet() (UpgradeWallet, error) {
-	var body UpgradeWallet
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromUpgradeWallet overwrites any union data inside the PatchWallet as the provided UpgradeWallet
-func (t *PatchWallet) FromUpgradeWallet(v UpgradeWallet) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeUpgradeWallet performs a merge with any union data inside the PatchWallet, using the provided UpgradeWallet
-func (t *PatchWallet) MergeUpgradeWallet(v UpgradeWallet) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t PatchWallet) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *PatchWallet) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsLatestBlockSelection returns the union data inside the QueryBlockSelection as a LatestBlockSelection
 func (t QueryBlockSelection) AsLatestBlockSelection() (LatestBlockSelection, error) {
 	var body LatestBlockSelection
@@ -3008,6 +2860,11 @@ type ClientInterface interface {
 
 	// ListWalletUpgrades request
 	ListWalletUpgrades(ctx context.Context, walletId openapi_types.UUID, params *ListWalletUpgradesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWalletUpgradeWithBody request with any body
+	CreateWalletUpgradeWithBody(ctx context.Context, walletId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateWalletUpgrade(ctx context.Context, walletId openapi_types.UUID, body CreateWalletUpgradeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetWalletUpgrade request
 	GetWalletUpgrade(ctx context.Context, walletId openapi_types.UUID, upgradeId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -3483,6 +3340,30 @@ func (c *Client) GetWalletAdminOperation(ctx context.Context, walletId openapi_t
 
 func (c *Client) ListWalletUpgrades(ctx context.Context, walletId openapi_types.UUID, params *ListWalletUpgradesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListWalletUpgradesRequest(c.Server, walletId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateWalletUpgradeWithBody(ctx context.Context, walletId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWalletUpgradeRequestWithBody(c.Server, walletId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateWalletUpgrade(ctx context.Context, walletId openapi_types.UUID, body CreateWalletUpgradeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWalletUpgradeRequest(c.Server, walletId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5659,6 +5540,53 @@ func NewListWalletUpgradesRequest(server string, walletId openapi_types.UUID, pa
 	return req, nil
 }
 
+// NewCreateWalletUpgradeRequest calls the generic CreateWalletUpgrade builder with application/json body
+func NewCreateWalletUpgradeRequest(server string, walletId openapi_types.UUID, body CreateWalletUpgradeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateWalletUpgradeRequestWithBody(server, walletId, "application/json", bodyReader)
+}
+
+// NewCreateWalletUpgradeRequestWithBody generates requests for CreateWalletUpgrade with any type of body
+func NewCreateWalletUpgradeRequestWithBody(server string, walletId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "wallet_id", walletId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/wallets/%s/upgrades", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetWalletUpgradeRequest generates requests for GetWalletUpgrade
 func NewGetWalletUpgradeRequest(server string, walletId openapi_types.UUID, upgradeId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -5852,6 +5780,11 @@ type ClientWithResponsesInterface interface {
 
 	// ListWalletUpgradesWithResponse request
 	ListWalletUpgradesWithResponse(ctx context.Context, walletId openapi_types.UUID, params *ListWalletUpgradesParams, reqEditors ...RequestEditorFn) (*ListWalletUpgradesResponse, error)
+
+	// CreateWalletUpgradeWithBodyWithResponse request with any body
+	CreateWalletUpgradeWithBodyWithResponse(ctx context.Context, walletId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWalletUpgradeResponse, error)
+
+	CreateWalletUpgradeWithResponse(ctx context.Context, walletId openapi_types.UUID, body CreateWalletUpgradeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWalletUpgradeResponse, error)
 
 	// GetWalletUpgradeWithResponse request
 	GetWalletUpgradeWithResponse(ctx context.Context, walletId openapi_types.UUID, upgradeId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetWalletUpgradeResponse, error)
@@ -6721,7 +6654,6 @@ type UpdateWalletResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *Wallet
-	JSON202      *WalletUpgradeAccepted
 	JSON400      *ApplicationError
 	JSON401      *OrganizationNotFound
 	JSON403      *PermissionDenied
@@ -6886,6 +6818,42 @@ func (r ListWalletUpgradesResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListWalletUpgradesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateWalletUpgradeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *WalletUpgrade
+	JSON400      *ApplicationError
+	JSON401      *OrganizationNotFound
+	JSON403      *PermissionDenied
+	JSON404      *ApplicationError
+	JSON409      *ApplicationError
+	JSON500      *ApplicationError
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateWalletUpgradeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateWalletUpgradeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateWalletUpgradeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -7274,6 +7242,23 @@ func (c *ClientWithResponses) ListWalletUpgradesWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseListWalletUpgradesResponse(rsp)
+}
+
+// CreateWalletUpgradeWithBodyWithResponse request with arbitrary body returning *CreateWalletUpgradeResponse
+func (c *ClientWithResponses) CreateWalletUpgradeWithBodyWithResponse(ctx context.Context, walletId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWalletUpgradeResponse, error) {
+	rsp, err := c.CreateWalletUpgradeWithBody(ctx, walletId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWalletUpgradeResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateWalletUpgradeWithResponse(ctx context.Context, walletId openapi_types.UUID, body CreateWalletUpgradeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWalletUpgradeResponse, error) {
+	rsp, err := c.CreateWalletUpgrade(ctx, walletId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWalletUpgradeResponse(rsp)
 }
 
 // GetWalletUpgradeWithResponse request returning *GetWalletUpgradeResponse
@@ -8726,13 +8711,6 @@ func ParseUpdateWalletResponse(rsp *http.Response) (*UpdateWalletResponse, error
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
-		var dest WalletUpgradeAccepted
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON202 = &dest
-
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ApplicationError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -8997,6 +8975,74 @@ func ParseListWalletUpgradesResponse(rsp *http.Response) (*ListWalletUpgradesRes
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ApplicationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateWalletUpgradeResponse parses an HTTP response from a CreateWalletUpgradeWithResponse call
+func ParseCreateWalletUpgradeResponse(rsp *http.Response) (*CreateWalletUpgradeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateWalletUpgradeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest WalletUpgrade
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApplicationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest OrganizationNotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest PermissionDenied
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApplicationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ApplicationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ApplicationError
