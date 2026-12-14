@@ -783,6 +783,12 @@ paths:
                   value: {type: "CONFLICT", code: "WALLET_CAPABILITY_NOT_SUPPORTED", message: "conflict error: the wallet's version does not publish the named capability"}
                 walletArchived:
                   value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: cannot submit an administrative operation on an archived wallet"}
+                upgradeInProgress:
+                  value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
+                walletNotReady:
+                  value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be administered yet"}
+                walletModified:
+                  value: {type: "CONFLICT", code: "RESOURCE_VERSION_CONFLICT", message: "conflict error: wallet was modified by another request"}
         "500":
           description: Internal server error
           content:
@@ -3168,7 +3174,7 @@ components:
         - authorization
         - operation
     WalletAdminOperation:
-      description: A signature-authorized administrative wallet operation.
+      description: A signature-authorized administrative wallet operation. `operation` is the operation that relays it onchain, returned on the single-operation read; absent on submission and in listings.
       type: object
       properties:
         admin_operation_id:
@@ -3196,6 +3202,8 @@ components:
           type: string
           description: The onchain revert reason, verbatim.
           example: "ERC1967Upgrade: upgrade fails if UUPS probe targets non-UUPS contract"
+        operation:
+          $ref: "#/components/schemas/Operation"
         requested_by:
           $ref: "#/components/schemas/Subject"
         authorized_key:

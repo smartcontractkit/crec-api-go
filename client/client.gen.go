@@ -1507,7 +1507,7 @@ type Wallet struct {
 // WalletActionOutcome Outcome of a wallet upgrade or administrative operation.
 type WalletActionOutcome string
 
-// WalletAdminOperation A signature-authorized administrative wallet operation.
+// WalletAdminOperation A signature-authorized administrative wallet operation. `operation` is the operation that relays it onchain, returned on the single-operation read; absent on submission and in listings.
 type WalletAdminOperation struct {
 	// AdminOperationId Unique identifier for the administrative operation
 	AdminOperationId openapi_types.UUID `json:"admin_operation_id"`
@@ -1526,6 +1526,9 @@ type WalletAdminOperation struct {
 
 	// FailureReason The onchain revert reason, verbatim.
 	FailureReason *string `json:"failure_reason,omitempty"`
+
+	// Operation A signed operation resource.
+	Operation *Operation `json:"operation,omitempty"`
 
 	// Outcome Outcome of a wallet upgrade or administrative operation.
 	Outcome WalletActionOutcome `json:"outcome"`
