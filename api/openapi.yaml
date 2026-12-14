@@ -541,6 +541,8 @@ paths:
                   value: {type: "CONFLICT", code: "WALLET_UPGRADE_TARGET_ALREADY_RECORDED", message: "conflict error: wallet is already recorded on version 2025.06.0"}
                 upgradeInProgress:
                   value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
+                adminOperationInProgress:
+                  value: {type: "CONFLICT", code: "WALLET_ADMIN_OPERATION_IN_PROGRESS", message: "conflict error: an administrative operation of wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is in flight; wait for it to resolve before upgrading"}
                 walletNotUpgradeable:
                   value: {type: "CONFLICT", code: "WALLET_NOT_UPGRADEABLE", message: "conflict error: the wallet's recorded version is not upgradeable through CREC"}
                 walletArchived:
@@ -3406,6 +3408,7 @@ components:
         - WALLET_ADMIN_OPERATION_NOT_FOUND
         - WALLET_ADMIN_OPERATION_PAYLOAD_MISMATCH
         - WALLET_CAPABILITY_NOT_SUPPORTED
+        - WALLET_ADMIN_OPERATION_IN_PROGRESS
       x-enum-varnames:
         - ApplicationErrorCodeChannelNotFound
         - ApplicationErrorCodeWalletNotFound
@@ -3436,6 +3439,7 @@ components:
         - ApplicationErrorCodeWalletAdminOperationNotFound
         - ApplicationErrorCodeWalletAdminOperationPayloadMismatch
         - ApplicationErrorCodeWalletCapabilityNotSupported
+        - ApplicationErrorCodeWalletAdminOperationInProgress
       example: "WALLET_NOT_FOUND"
     ApplicationError:
       description: Standard error response body.

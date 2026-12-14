@@ -65,6 +65,7 @@ const (
 	ApplicationErrorCodeOperationNotFound                   ApplicationErrorCode = "OPERATION_NOT_FOUND"
 	ApplicationErrorCodeQueryNotFound                       ApplicationErrorCode = "QUERY_NOT_FOUND"
 	ApplicationErrorCodeResourceVersionConflict             ApplicationErrorCode = "RESOURCE_VERSION_CONFLICT"
+	ApplicationErrorCodeWalletAdminOperationInProgress      ApplicationErrorCode = "WALLET_ADMIN_OPERATION_IN_PROGRESS"
 	ApplicationErrorCodeWalletAdminOperationNotFound        ApplicationErrorCode = "WALLET_ADMIN_OPERATION_NOT_FOUND"
 	ApplicationErrorCodeWalletAdminOperationPayloadMismatch ApplicationErrorCode = "WALLET_ADMIN_OPERATION_PAYLOAD_MISMATCH"
 	ApplicationErrorCodeWalletAlreadyArchived               ApplicationErrorCode = "WALLET_ALREADY_ARCHIVED"
@@ -109,6 +110,8 @@ func (e ApplicationErrorCode) Valid() bool {
 	case ApplicationErrorCodeQueryNotFound:
 		return true
 	case ApplicationErrorCodeResourceVersionConflict:
+		return true
+	case ApplicationErrorCodeWalletAdminOperationInProgress:
 		return true
 	case ApplicationErrorCodeWalletAdminOperationNotFound:
 		return true
