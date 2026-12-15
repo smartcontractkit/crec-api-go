@@ -1657,7 +1657,7 @@ type WalletTypeVersionList struct {
 // WalletTypeVersionStatus Support state of a wallet type implementation version. A deprecated version is not a supported upgrade target.
 type WalletTypeVersionStatus string
 
-// WalletUpgrade A wallet implementation version change. `operation` is the operation that relays the upgrade onchain, returned on the single-upgrade read; absent on corrections and in listings.
+// WalletUpgrade A wallet implementation version change. `operation` is the operation that relays the upgrade onchain, returned on the single-upgrade read and in listings; absent on submission and on corrections.
 type WalletUpgrade struct {
 	// AuthorizedKey The owner key that signed. Null on a correction.
 	AuthorizedKey *EthereumAddress `json:"authorized_key,omitempty"`

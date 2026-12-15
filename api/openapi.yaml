@@ -566,7 +566,8 @@ paths:
       summary: Retrieves the implementation version history for a wallet.
       description: |
         Returns the wallet's implementation version history. `source` tells
-        upgrades apart from operator corrections.
+        upgrades apart from operator corrections. Each upgrade carries the
+        `operation` that relays it onchain; corrections carry none.
       parameters:
         - in: path
           name: wallet_id
@@ -3076,7 +3077,7 @@ components:
         - authorization
         - operation
     WalletUpgrade:
-      description: A wallet implementation version change. `operation` is the operation that relays the upgrade onchain, returned on the single-upgrade read; absent on corrections and in listings.
+      description: A wallet implementation version change. `operation` is the operation that relays the upgrade onchain, returned on the single-upgrade read and in listings; absent on submission and on corrections.
       type: object
       properties:
         upgrade_id:
