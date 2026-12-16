@@ -3177,7 +3177,7 @@ components:
         - authorization
         - operation
     WalletAdminOperation:
-      description: A signature-authorized administrative wallet operation. `operation` is the operation that relays it onchain, returned on the single-operation read; absent on submission and in listings.
+      description: A signature-authorized administrative wallet operation. `operation` is the operation that relays it onchain, returned on the single-operation read and in listings; absent on submission.
       type: object
       properties:
         admin_operation_id:
