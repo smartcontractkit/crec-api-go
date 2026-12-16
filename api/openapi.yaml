@@ -174,6 +174,9 @@ paths:
                 implementation_version: "2025.06.0"
                 status: "active"
                 is_upgradeable: true
+                upgrade_function:
+                  abi_fragment: {type: "function", name: "upgradeToWithAuthorization", inputs: [{name: "newImplementation", type: "address"}, {name: "opId", type: "uint256"}, {name: "deadline", type: "uint256"}, {name: "signature", type: "bytes"}], outputs: [], stateMutability: "nonpayable"}
+                  eip712_type: "UpgradeAuthorization(address newImplementation,uint256 opId,uint256 deadline)"
                 changelog: "Adds signature-authorized upgrade and administrative capabilities."
                 capabilities:
                   - name: "cancelAdminOperation"
@@ -2913,6 +2916,22 @@ components:
         - name
         - abi_fragment
         - eip712_type
+    WalletUpgradeFunction:
+      description: The signed upgrade function a wallet type implementation version exposes. Its arguments are (address newImplementation, uint256 opId, uint256 deadline, bytes signature).
+      type: object
+      properties:
+        abi_fragment:
+          type: object
+          additionalProperties: true
+          description: Full ABI function object with parameter names and types. The packed result includes the 4-byte selector.
+          example: {type: "function", name: "upgradeToWithAuthorization", inputs: [{name: "newImplementation", type: "address"}, {name: "opId", type: "uint256"}, {name: "deadline", type: "uint256"}, {name: "signature", type: "bytes"}], outputs: [], stateMutability: "nonpayable"}
+        eip712_type:
+          type: string
+          description: The pinned EIP-712 type string for the upgrade's signed struct.
+          example: "UpgradeAuthorization(address newImplementation,uint256 opId,uint256 deadline)"
+      required:
+        - abi_fragment
+        - eip712_type
     WalletTypeVersionDeployment:
       description: One network's implementation address for a wallet type version.
       type: object
@@ -2948,6 +2967,10 @@ components:
           type: boolean
           description: Whether wallets on this version can be upgraded through CREC.
           example: true
+        upgrade_function:
+          allOf:
+            - $ref: "#/components/schemas/WalletUpgradeFunction"
+          description: How a wallet recorded on this version is upgraded off it. Present exactly when is_upgradeable is true.
         changelog:
           type: string
           description: Release notes for the version.

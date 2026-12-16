@@ -1633,6 +1633,9 @@ type WalletTypeVersion struct {
 	// Status Support state of a wallet type implementation version. A deprecated version is not a supported upgrade target.
 	Status WalletTypeVersionStatus `json:"status"`
 
+	// UpgradeFunction How a wallet recorded on this version is upgraded off it. Present exactly when is_upgradeable is true.
+	UpgradeFunction *WalletUpgradeFunction `json:"upgrade_function,omitempty"`
+
 	// WalletType Type of wallet
 	WalletType WalletType `json:"wallet_type"`
 }
@@ -1697,6 +1700,15 @@ type WalletUpgrade struct {
 
 	// WalletId Unique identifier for the wallet
 	WalletId openapi_types.UUID `json:"wallet_id"`
+}
+
+// WalletUpgradeFunction The signed upgrade function a wallet type implementation version exposes. Its arguments are (address newImplementation, uint256 opId, uint256 deadline, bytes signature).
+type WalletUpgradeFunction struct {
+	// AbiFragment Full ABI function object with parameter names and types. The packed result includes the 4-byte selector.
+	AbiFragment map[string]interface{} `json:"abi_fragment"`
+
+	// Eip712Type The pinned EIP-712 type string for the upgrade's signed struct.
+	Eip712Type string `json:"eip712_type"`
 }
 
 // WalletUpgradeList Paginated list of wallet implementation version changes.
