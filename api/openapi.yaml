@@ -710,8 +710,11 @@ paths:
         published by the wallet's implementation version, with arguments by
         name. Rejects a capability the version does not publish, an operation
         that does not carry exactly one transaction targeting the wallet with a
-        non-zero deadline, and calldata that does not match the capability's
+        deadline in the future, and calldata that does not match the capability's
         ABI fragment packed with the submitted arguments and authorization.
+        A wallet runs one administrative operation at a time: a submission is
+        rejected with WALLET_ADMIN_OPERATION_IN_PROGRESS while a previous one's
+        outcome is still pending.
       parameters:
         - in: path
           name: wallet_id
@@ -791,6 +794,8 @@ paths:
                   value: {type: "CONFLICT", code: "WALLET_ALREADY_ARCHIVED", message: "conflict error: cannot submit an administrative operation on an archived wallet"}
                 upgradeInProgress:
                   value: {type: "CONFLICT", code: "WALLET_UPGRADE_IN_PROGRESS", message: "conflict error: an upgrade is already in flight for this wallet"}
+                adminOperationInProgress:
+                  value: {type: "CONFLICT", code: "WALLET_ADMIN_OPERATION_IN_PROGRESS", message: "conflict error: an administrative operation of wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is still pending; wait for it to resolve before submitting another"}
                 walletNotReady:
                   value: {type: "CONFLICT", code: "WALLET_NOT_READY", message: "conflict error: wallet 3fa85f64-5717-4562-b3fc-2c963f66afa6 is deploying and cannot be administered yet"}
                 walletModified:
