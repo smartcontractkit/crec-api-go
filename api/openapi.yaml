@@ -2812,18 +2812,8 @@ components:
           # switch to type: [string, "null"] when upgrading to OpenAPI 3.1.2
           type: string
           nullable: true
-          description: Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
+          description: Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded. The network's default version and whether this version is upgradeable are read from GET /wallet-types/{wallet_type}/versions.
           example: "2025.06.0"
-        default_version:
-          # switch to type: [string, "null"] when upgrading to OpenAPI 3.1.2
-          type: string
-          nullable: true
-          description: The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
-          example: "2025.06.0"
-        is_upgradeable:
-          type: boolean
-          description: Whether the wallet can be upgraded through CREC.
-          example: true
         created_at:
           $ref: "#/components/schemas/Timestamp"
         updated_at:

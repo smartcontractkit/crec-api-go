@@ -1470,17 +1470,11 @@ type Wallet struct {
 	// CreatedBy Actor that created the resource. Null when there is no attributable subject (e.g. background job).
 	CreatedBy *Actor `json:"created_by,omitempty"`
 
-	// DefaultVersion The version of the wallet type's default on the wallet's network, the one new wallets of this type there deploy at. Null where the network has no default.
-	DefaultVersion *string `json:"default_version,omitempty"`
-
 	// Description Description of the wallet
 	Description *string `json:"description,omitempty"`
 
-	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded.
+	// ImplementationVersion Operator-assigned implementation version label the wallet is recorded on. Opaque, never ordered or parsed. Null where no version is recorded. The network's default version and whether this version is upgradeable are read from GET /wallet-types/{wallet_type}/versions.
 	ImplementationVersion *string `json:"implementation_version,omitempty"`
-
-	// IsUpgradeable Whether the wallet can be upgraded through CREC.
-	IsUpgradeable *bool `json:"is_upgradeable,omitempty"`
 
 	// Name Name of the wallet
 	Name string `json:"name"`
